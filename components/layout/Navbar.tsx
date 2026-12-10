@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
 import { useRouter, usePathname } from 'next/navigation';
@@ -37,10 +37,24 @@ export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState(false);
+  const [labsOpen, setLabsOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
 
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setLabsOpen(false);
+        setDrop(false);
+        setShowNotifications(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const token = Cookies.get('access_token');
@@ -78,19 +92,29 @@ export function Navbar() {
       ? pathname === '/dashboard'
       : pathname === href || pathname.startsWith(`${href}/`);
 
+  const LAB_LINKS = [
+    { href: '/editor', label: 'C & Python Lab', icon: Code2, color: 'text-neb-500' },
+    { href: '/mysql-lab', label: 'MySQL Lab', icon: Database, color: 'text-blue-400' },
+    { href: '/web-lab', label: 'Web Lab', icon: Globe, color: 'text-emerald-400' },
+    { href: '/excel-lab', label: 'Excel Lab', icon: Table2, color: 'text-green-400' },
+    { href: '/access-lab', label: 'Access Lab', icon: KeyRound, color: 'text-rose-400' },
+  ];
+
+  const isLabActive = LAB_LINKS.some((l) => isLinkActive(l.href));
+
   const navLinkClass = (href: string) =>
     cn(
-      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+      'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 [&>svg]:shrink-0 transition-all',
       isLinkActive(href)
         ? 'bg-neb-600/15 text-neb-500 font-semibold'
         : 'text-gray-400 hover:text-white hover:bg-dark-800'
     );
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-dark-700 bg-dark-900/95 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-white overflow-hidden flex items-center justify-center shadow-sm border border-dark-700 group-hover:scale-105 transition-transform">
+    <nav ref={navRef} className="sticky top-0 z-50 border-b border-dark-700 bg-dark-900/95 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2.5 group shrink-0 whitespace-nowrap">
+          <div className="w-8 h-8 rounded-lg bg-white overflow-hidden flex items-center justify-center shadow-sm border border-dark-700 group-hover:scale-105 transition-transform shrink-0">
             <img src="/logo.jpeg" alt="Nebcode Logo" className="w-full h-full object-cover" />
           </div>
           <span className="font-extrabold text-lg tracking-tight">
@@ -100,28 +124,61 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden md:flex items-center gap-0.5 lg:gap-1">
+        <div className="hidden md:flex items-center gap-1">
           <Link href="/courses" className={navLinkClass('/courses')}>
             <BookOpen className="h-4 w-4" /> Courses
           </Link>
           <Link href="/mcq" className={navLinkClass('/mcq')}>
             <FileCheck2 className="h-4 w-4" /> MCQs
           </Link>
-          <Link href="/editor" className={navLinkClass('/editor')}>
-            <Code2 className="h-4 w-4" /> C Lab
-          </Link>
-          <Link href="/mysql-lab" className={navLinkClass('/mysql-lab')}>
-            <Database className="h-4 w-4" /> MySQL Lab
-          </Link>
-          <Link href="/web-lab" className={navLinkClass('/web-lab')}>
-            <Globe className="h-4 w-4" /> Web Lab
-          </Link>
-          <Link href="/excel-lab" className={navLinkClass('/excel-lab')}>
-            <Table2 className="h-4 w-4" /> Excel Lab
-          </Link>
-          <Link href="/access-lab" className={navLinkClass('/access-lab')}>
-            <KeyRound className="h-4 w-4" /> Access Lab
-          </Link>
+
+          {/* Labs Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setLabsOpen(!labsOpen);
+                setDrop(false);
+                setShowNotifications(false);
+              }}
+              className={cn(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 [&>svg]:shrink-0 transition-all',
+                isLabActive
+                  ? 'bg-neb-600/15 text-neb-500 font-semibold'
+                  : 'text-gray-400 hover:text-white hover:bg-dark-800'
+              )}
+            >
+              <Code2 className="h-4 w-4" />
+              <span>Labs</span>
+              <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-150', labsOpen && 'rotate-180')} />
+            </button>
+
+            {labsOpen && (
+              <div className="absolute left-0 mt-2 w-52 rounded-xl border border-dark-700 bg-dark-900 shadow-xl py-1.5 z-50">
+                {LAB_LINKS.map((lab) => {
+                  const Icon = lab.icon;
+                  const active = isLinkActive(lab.href);
+                  return (
+                    <Link
+                      key={lab.href}
+                      href={lab.href}
+                      onClick={() => setLabsOpen(false)}
+                      className={cn(
+                        'flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors',
+                        active
+                          ? 'bg-neb-600/15 text-neb-500 font-semibold'
+                          : 'text-gray-300 hover:text-white hover:bg-dark-800'
+                      )}
+                    >
+                      <Icon className={cn('h-4 w-4 shrink-0', lab.color)} />
+                      <span>{lab.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {isAuthenticated && (
             <Link href="/dashboard" className={navLinkClass('/dashboard')}>
               <LayoutDashboard className="h-4 w-4" /> Dashboard
@@ -133,12 +190,12 @@ export function Navbar() {
         </div>
 
         {/* Desktop Right Actions */}
-        <div className="hidden md:flex items-center gap-2.5">
+        <div className="hidden md:flex items-center gap-2.5 shrink-0">
           {/* Light / Dark Theme Toggle */}
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dark-700 bg-dark-800 hover:bg-dark-700 text-gray-300 hover:text-white text-xs font-semibold transition-all"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dark-700 bg-dark-800 hover:bg-dark-700 text-gray-300 hover:text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-all"
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label="Toggle color theme"
           >
@@ -164,6 +221,7 @@ export function Navbar() {
                   onClick={() => {
                     setShowNotifications(!showNotifications);
                     setDrop(false);
+                    setLabsOpen(false);
                   }}
                   className="p-2 rounded-lg hover:bg-dark-800 text-gray-400 hover:text-white transition-all relative"
                   aria-label="Notifications"
@@ -228,8 +286,9 @@ export function Navbar() {
                   onClick={() => {
                     setDrop(!drop);
                     setShowNotifications(false);
+                    setLabsOpen(false);
                   }}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-dark-800 border border-transparent hover:border-dark-700 transition-all"
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-dark-800 border border-transparent hover:border-dark-700 whitespace-nowrap shrink-0 transition-all"
                 >
                   <div className="w-6 h-6 rounded-full bg-neb-600 flex items-center justify-center text-xs font-bold text-white keep-white shrink-0">
                     {(user?.full_name || user?.email || '?')[0].toUpperCase()}
@@ -272,10 +331,10 @@ export function Navbar() {
             </div>
           ) : (
             <>
-              <Link href="/auth/login">
+              <Link href="/auth/login" className="shrink-0">
                 <Button variant="ghost" size="sm">Sign In</Button>
               </Link>
-              <Link href="/auth/register">
+              <Link href="/auth/register" className="shrink-0">
                 <Button size="sm">Start Free</Button>
               </Link>
             </>
