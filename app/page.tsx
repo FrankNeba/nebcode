@@ -13,19 +13,20 @@ import {
   Globe,
   Table2,
   KeyRound,
+  FileText,
 } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Nebcode — Learn C Programming, MySQL & Practice GCE MCQ Past Papers',
+  title: 'Nebcode — Learn C Programming, MySQL & Practice GCE Paper 1 & Paper 2',
   description:
-    'Nebcode is the easiest platform for secondary school students in Cameroon to learn C programming, practice MySQL databases, and solve 50-question timed GCE Computer Science MCQ past papers on any phone or computer.',
+    'Nebcode is the easiest platform for secondary school students in Cameroon to learn C programming, practice MySQL databases, and solve GCE Computer Science & ICT Paper 1 (MCQs) and Paper 2 (structured) past papers on any phone or computer.',
   alternates: {
     canonical: 'https://nebcode.ngwafrank.com',
   },
   openGraph: {
-    title: 'Nebcode — C Programming, MySQL & GCE MCQ Platform for Students',
+    title: 'Nebcode — C Programming, MySQL & GCE Paper 1 & 2 Platform for Students',
     description:
-      'Write and run real C programs, query a live MySQL database, and practice 50-question GCE MCQ past papers with step-by-step explanations.',
+      'Write and run real C programs, query a live MySQL database, and practice GCE Paper 1 MCQs & Paper 2 structured questions with instant feedback.',
     url: 'https://nebcode.ngwafrank.com',
     type: 'website',
   },
@@ -45,10 +46,10 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
-      name: 'How do the 50-question MCQ Past Papers work?',
+      name: 'How do GCE Paper 1 (MCQs) and Paper 2 (Structured) Past Papers work?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Each MCQ paper contains 50 exam questions with a countdown timer and fullscreen exam mode. When you submit, you immediately see your total score and a step-by-step explanation for every question.',
+        text: 'Paper 1 offers timed 50-question MCQ exams with instant explanations. Paper 2 lets you browse 2020–2026 Computer Science and ICT questions, type or snap a photo of your handwritten solution, get instant marking with the correct answer, and ask up to 2 follow-up questions.',
       },
     },
     {
@@ -79,11 +80,11 @@ export default function Home() {
           </div>
 
           <h1 className="font-extrabold text-3xl sm:text-5xl md:text-6xl text-white leading-tight tracking-tight mb-5">
-            Master <span className="text-gradient">C Programming, MySQL</span> &amp; GCE MCQ Papers
+            Master <span className="text-gradient">C Programming, MySQL</span> &amp; GCE Past Papers
           </h1>
 
           <p className="text-gray-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
-            Everything you need to pass your Computer Science exams in one clean platform. Read simple lessons, write and run real code on your phone or PC, and practice timed 50-question past papers.
+            Everything you need to pass your Computer Science &amp; ICT exams in one clean platform. Read simple lessons, run real code on your phone, and practice Paper 1 MCQs &amp; Paper 2 structured questions.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-lg mx-auto sm:max-w-none">
@@ -94,10 +95,10 @@ export default function Home() {
               <BookOpen className="h-4 w-4" /> Explore Courses <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/mcq"
+              href="/past-papers"
               className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-dark-800 hover:bg-dark-700 text-white font-bold text-sm transition-all border border-dark-600 active:scale-95"
             >
-              <FileCheck2 className="h-4 w-4 text-neb-500" /> Practice MCQ Papers
+              <FileCheck2 className="h-4 w-4 text-neb-500" /> Practice Past Papers (P1 &amp; P2)
             </Link>
             <Link
               href="/auth/register"
@@ -143,7 +144,7 @@ export default function Home() {
             </div>
           </Link>
 
-          {/* Card 2: MCQ Past Papers */}
+          {/* Card 2: MCQ Past Papers (Paper 1) */}
           <Link
             href="/mcq"
             className="card card-hover p-6 flex flex-col justify-between gap-4 group"
@@ -153,14 +154,41 @@ export default function Home() {
                 <FileCheck2 className="h-5 w-5 text-emerald-500" />
               </div>
               <h3 className="text-lg font-extrabold text-white group-hover:text-emerald-500 transition">
-                2. 50-Question MCQ Past Papers
+                2. Paper 1 — 50-Question MCQs
               </h3>
               <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
                 Practice real exam papers by year under a countdown timer. Submit to see your score, the option you selected, the correct answer, and a clear explanation.
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-500 pt-2">
-              <span>Take a Practice Test</span>
+              <span>Open Paper 1 MCQs</span>
+              <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          {/* Card 3: Paper 2 Structured Past Papers */}
+          <Link
+            href="/paper2"
+            className="card card-hover p-6 flex flex-col justify-between gap-4 group border-neb-700/40"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-11 h-11 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center">
+                  <FileText className="h-5 w-5 text-purple-400" />
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
+                  2026 Free
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold text-white group-hover:text-purple-400 transition">
+                3. Paper 2 — Structured Questions
+              </h3>
+              <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                Solve 2020–2026 GCE Computer Science &amp; ICT Paper 2s by year or topic. Type your answer or snap a photo of your handwritten work to get marked with the correct answer and 2 follow-up questions.
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-purple-400 pt-2">
+              <span>Open Paper 2</span>
               <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </Link>
@@ -304,8 +332,8 @@ export default function Home() {
               {
                 step: 'Step 3',
                 icon: CheckCircle2,
-                title: 'Solve Past MCQ Papers',
-                desc: 'Take 50-question timed MCQ exams and review the explanation for every single question.',
+                title: 'Solve Paper 1 & Paper 2',
+                desc: 'Practice 50-question Paper 1 MCQs or submit typed/snapped Paper 2 answers for instant marking and feedback.',
               },
             ].map(({ step, icon: Icon, title, desc }) => (
               <div key={step} className="card p-6 flex flex-col gap-3">

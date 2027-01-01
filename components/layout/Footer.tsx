@@ -51,7 +51,12 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/mcq" className="hover:text-neb-500 transition flex items-center gap-1.5">
-                  <FileCheck2 className="h-3.5 w-3.5 text-neb-500" /> GCE MCQ Past Papers
+                  <FileCheck2 className="h-3.5 w-3.5 text-neb-500" /> GCE Paper 1 (MCQs)
+                </Link>
+              </li>
+              <li>
+                <Link href="/paper2" className="hover:text-neb-500 transition flex items-center gap-1.5">
+                  <FileCheck2 className="h-3.5 w-3.5 text-neb-500" /> GCE Paper 2 (Structured)
                 </Link>
               </li>
               <li>
@@ -131,7 +136,7 @@ export function Footer() {
           <p>&copy; {new Date().getFullYear()} Nebcode Learning Platform. Built for secondary school students in Cameroon.</p>
           <div className="flex items-center gap-4">
             <Link href="/courses" className="hover:text-white transition">Courses</Link>
-            <Link href="/mcq" className="hover:text-white transition">MCQ Papers</Link>
+            <Link href="/past-papers" className="hover:text-white transition">Past Papers</Link>
             <Link href="/contact" className="hover:text-white transition">Support</Link>
           </div>
         </div>

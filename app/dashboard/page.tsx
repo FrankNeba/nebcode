@@ -193,10 +193,24 @@ export default function DashboardPage() {
             <FileCheck2 className="h-5 w-5 text-neb-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-white text-sm">MCQ Papers</p>
+            <p className="font-semibold text-white text-sm">Paper 1 (MCQs)</p>
             <p className="text-xs text-gray-500">50-Q timed past papers</p>
           </div>
           <ArrowRight className="h-4 w-4 text-gray-600 group-hover:text-neb-400 transition-colors shrink-0" />
+        </Link>
+
+        <Link href="/paper2" className="card card-hover p-5 flex items-center gap-4 group border-emerald-800/40 bg-gradient-to-br from-emerald-950/20 to-dark-900">
+          <div className="w-10 h-10 rounded-lg bg-emerald-900/40 border border-emerald-700/40 flex items-center justify-center shrink-0 group-hover:bg-emerald-800/50 transition-colors">
+            <FileCheck2 className="h-5 w-5 text-emerald-400" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-white text-sm">Paper 2 (Structured)</p>
+            <p className="text-xs text-gray-500">Type or snap answers</p>
+          </div>
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-400 shrink-0">
+            2026 Free
+          </span>
+          <ArrowRight className="h-4 w-4 text-gray-600 group-hover:text-emerald-400 transition-colors shrink-0" />
         </Link>
 
         <Link href="/editor" className="card card-hover p-5 flex items-center gap-4 group">

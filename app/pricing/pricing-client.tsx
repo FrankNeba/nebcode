@@ -258,12 +258,28 @@ export default function PricingPageClient() {
                 </Button>
 
                 <p className="text-[10px] text-gray-600 text-center leading-relaxed">
-                  Payments processed instantly via the Payunit network. Secure & automated.
+                  Payments processed instantly via the Payunit network. Secure &amp; automated.
                 </p>
               </form>
             )}
           </div>
         </div>
+      </div>
+
+      {/* Separate Paper 2 Pass Note */}
+      <div className="mt-8 rounded-2xl bg-dark-900/70 border border-dark-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-sm font-bold text-white">Looking for GCE Paper 2 (2020–2025 &amp; Concept Search)?</p>
+          <p className="text-xs text-gray-400">
+            2026 GCE ICT &amp; Computer Science Paper 2s are free. Unlocking 2020–2025 Paper 2 marking and Topic/Concept Search uses a separate <span className="text-white font-semibold">1,000 XAF / year Paper 2 Pass</span> on the Paper 2 page.
+          </p>
+        </div>
+        <a
+          href="/paper2"
+          className="px-4 py-2.5 rounded-xl bg-dark-800 hover:bg-dark-700 border border-dark-700 text-xs font-bold text-white text-center shrink-0 transition"
+        >
+          Go to Paper 2 →
+        </a>
       </div>
     </div>
   );

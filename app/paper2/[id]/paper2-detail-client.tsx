@@ -31,7 +31,60 @@ interface SubAnswerState {
   file: File | null;
   previewUrl: string | null;
   showKatexPreview: boolean;
+  showSymbols: boolean;
   submitting: boolean;
+}
+
+/**
+ * Resize & compress large phone camera photos in the browser (max 1400px, JPEG 0.82)
+ * so uploads are fast and cheap on 3G/4G mobile data.
+ */
+async function compressImageFile(file: File): Promise<File> {
+  if (typeof window === 'undefined' || file.size <= 350 * 1024) return file;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 1400;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (blob && blob.size < file.size) {
+            const safeName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+            resolve(new File([blob], safeName, { type: 'image/jpeg' }));
+          } else {
+            resolve(file);
+          }
+        },
+        'image/jpeg',
+        0.82
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
 }
 
 export default function Paper2DetailClient({ initialPaper = null }: { initialPaper?: any }) {
@@ -78,6 +131,7 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
       file: null,
       previewUrl: null,
       showKatexPreview: false,
+      showSymbols: false,
       submitting: false,
     };
 
@@ -88,14 +142,19 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
     }));
   };
 
-  const handleImageSelect = (sqId: string, file: File | null) => {
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be 5 MB or smaller.');
+  const handleImageSelect = async (sqId: string, rawFile: File | null) => {
+    if (!rawFile) return;
+    if (rawFile.size > 15 * 1024 * 1024) {
+      toast.error('Image must be 15 MB or smaller.');
       return;
     }
-    const previewUrl = URL.createObjectURL(file);
-    updateSubState(sqId, { file, previewUrl });
+    const compressed = await compressImageFile(rawFile);
+    if (compressed.size > 10 * 1024 * 1024) {
+      toast.error('Compressed image is still larger than 10 MB.');
+      return;
+    }
+    const previewUrl = URL.createObjectURL(compressed);
+    updateSubState(sqId, { file: compressed, previewUrl });
   };
 
   const handleSubmitSubQuestion = async (sq: any) => {
@@ -195,32 +254,56 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
             onClick={() => (isAuthenticated ? setShowPayModal(true) : setShowAuthModal(true))}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition"
           >
-            <Lock className="h-3.5 w-3.5" /> Unlock AI Marking ({passPrice.toLocaleString()} XAF)
+            <Lock className="h-3.5 w-3.5" /> Unlock All Years ({passPrice.toLocaleString()} XAF)
           </button>
         )}
       </div>
 
       {/* Paper Header */}
-      <div className="rounded-3xl bg-dark-900 border border-dark-800 p-6 space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded-lg bg-neb-600/20 text-neb-400 text-xs font-bold">
-            {paper.subject_display}
-          </span>
-          <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-200 text-xs font-bold">
-            {paper.year}
-          </span>
-          <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-300 text-xs font-semibold flex items-center gap-1">
-            <Award className="h-3.5 w-3.5 text-emerald-400" />
-            {paper.total_marks || (paper.questions || []).reduce((acc: number, q: any) => acc + (Number(q.total_marks) || 0), 0)} Total Marks
-          </span>
-        </div>
-        <h1 className="text-2xl font-extrabold text-white">{paper.name}</h1>
-        {paper.description && <p className="text-xs sm:text-sm text-gray-400">{paper.description}</p>}
-      </div>
+      {(() => {
+        const allSubIds = (paper.questions || []).flatMap((q: any) =>
+          (q.subquestions || []).map((sq: any) => sq.id)
+        );
+        const gradedSubs = allSubIds.map((sid: string) => submissions[sid]).filter(Boolean);
+        const totalScored = gradedSubs.reduce((acc: number, s: any) => acc + (Number(s.marks_awarded) || 0), 0);
+        const paperTotalMarks =
+          paper.total_marks ||
+          (paper.questions || []).reduce((acc: number, q: any) => acc + (Number(q.total_marks) || 0), 0);
+
+        return (
+          <div className="rounded-3xl bg-dark-900 border border-dark-800 p-5 sm:p-6 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-lg bg-neb-600/20 text-neb-400 text-xs font-bold">
+                {paper.subject_display}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-200 text-xs font-bold">
+                {paper.year}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-300 text-xs font-semibold flex items-center gap-1">
+                <Award className="h-3.5 w-3.5 text-emerald-400" />
+                {paperTotalMarks} Total Marks
+              </span>
+              {gradedSubs.length > 0 && (
+                <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
+                  Your Score: {Number(totalScored.toFixed(2))} / {paperTotalMarks}
+                </span>
+              )}
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-white">{paper.name}</h1>
+            {paper.description && <p className="text-xs sm:text-sm text-gray-400">{paper.description}</p>}
+          </div>
+        );
+      })()}
 
       {/* Questions List */}
       <div className="space-y-8">
-        {(paper.questions || []).map((q: any) => (
+        {(paper.questions || []).map((q: any) => {
+          const qGraded = (q.subquestions || [])
+            .map((sq: any) => submissions[sq.id])
+            .filter(Boolean);
+          const qScored = qGraded.reduce((acc: number, s: any) => acc + (Number(s.marks_awarded) || 0), 0);
+
+          return (
           <section
             key={q.id}
             id={`q-${q.id}`}
@@ -247,9 +330,16 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
                   </div>
                 )}
               </div>
-              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-                {q.total_marks} marks
-              </span>
+              <div className="flex items-center gap-2">
+                {qGraded.length > 0 && (
+                  <span className="text-xs font-extrabold text-neb-300 bg-neb-600/15 border border-neb-500/30 px-2.5 py-1 rounded-lg">
+                    {Number(qScored.toFixed(2))} / {q.total_marks}
+                  </span>
+                )}
+                <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                  {q.total_marks} marks
+                </span>
+              </div>
             </div>
 
             <KatexRenderer content={q.text} className="text-sm sm:text-base text-gray-100" />
@@ -298,23 +388,41 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
                         <span className="text-[11px] font-semibold text-gray-400">
                           Your Answer (type or snap a photo)
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateSubState(sq.id, { showKatexPreview: !state.showKatexPreview })
-                          }
-                          className="inline-flex items-center gap-1 text-[11px] text-neb-400 hover:text-neb-300 shrink-0"
-                        >
-                          <Eye className="h-3 w-3" />
-                          {state.showKatexPreview ? 'Hide Preview' : 'Preview'}
-                        </button>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSubState(sq.id, { showSymbols: !state.showSymbols })
+                            }
+                            className={cn(
+                              'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md border transition',
+                              state.showSymbols
+                                ? 'bg-neb-600/20 border-neb-500/40 text-neb-300'
+                                : 'bg-dark-900 border-dark-700 text-gray-300 hover:text-white'
+                            )}
+                          >
+                            Σ Symbols
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateSubState(sq.id, { showKatexPreview: !state.showKatexPreview })
+                            }
+                            className="inline-flex items-center gap-1 text-[11px] text-neb-400 hover:text-neb-300"
+                          >
+                            <Eye className="h-3 w-3" />
+                            {state.showKatexPreview ? 'Hide Preview' : 'Preview'}
+                          </button>
+                        </div>
                       </div>
 
-                      <MathLogicToolbar
-                        textareaRef={{ current: textareaRefs.current[sq.id] || null }}
-                        value={state.text}
-                        onChange={(next) => updateSubState(sq.id, { text: next })}
-                      />
+                      {state.showSymbols && (
+                        <MathLogicToolbar
+                          textareaRef={{ current: textareaRefs.current[sq.id] || null }}
+                          value={state.text}
+                          onChange={(next) => updateSubState(sq.id, { text: next })}
+                        />
+                      )}
 
                       <textarea
                         ref={(el) => {
@@ -503,7 +611,8 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
               })}
             </div>
           </section>
-        ))}
+          );
+        })}
       </div>
 
       <Paper2PaymentModal

@@ -171,46 +171,46 @@ export default function Paper2Client() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 md:py-10 pb-28 animate-in fade-in duration-300">
-      {/* Hero Banner */}
-      <div className="relative rounded-3xl bg-gradient-to-br from-neb-950/60 via-dark-900 to-dark-950 border border-neb-800/40 p-6 md:p-8 mb-6 overflow-hidden shadow-xl">
+      {/* Hero Banner (compact on mobile so papers appear higher) */}
+      <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-neb-950/60 via-dark-900 to-dark-950 border border-neb-800/40 p-4 sm:p-6 md:p-8 mb-4 sm:mb-6 overflow-hidden shadow-xl">
         <div className="absolute -top-14 -right-14 w-56 h-56 bg-neb-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neb-600/15 border border-neb-600/30 text-neb-400 text-[11px] font-bold uppercase tracking-wider">
-              <Sparkles className="h-3.5 w-3.5" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-neb-600/15 border border-neb-600/30 text-neb-400 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
+              <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               GCE Paper 2
             </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+            <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
               GCE A/L Paper 2 Archive &amp; Search
             </h1>
             <p className="text-gray-300 text-xs sm:text-sm leading-relaxed">
               Browse ICT &amp; Computer Science Paper 2 questions. Type your answer or{' '}
               <span className="text-white font-semibold">snap a photo of your solution</span>{' '}
-              to get instant marking and feedback.
+              for instant marking and feedback.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {freeYear} GCE ICT &amp; CS Papers: Free
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] sm:text-xs font-semibold">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                {freeYear} GCE ICT &amp; CS: Free
               </span>
               {hasPass ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neb-600/20 border border-neb-500/40 text-neb-300 text-xs font-semibold">
-                  <Unlock className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neb-600/20 border border-neb-500/40 text-neb-300 text-[11px] sm:text-xs font-semibold">
+                  <Unlock className="h-3.5 w-3.5 shrink-0" />
                   Paper 2 Pass Active
                 </span>
               ) : (
                 <button
                   onClick={() => (isAuthenticated ? setShowPayModal(true) : setShowAuthModal(true))}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-semibold transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-[11px] sm:text-xs font-semibold transition"
                 >
-                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  <Lock className="h-3 w-3 shrink-0" />
                   <span>Unlock All Years &amp; Search · {passPrice.toLocaleString()} XAF</span>
                 </button>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 shrink-0">
+          <div className="hidden sm:grid grid-cols-2 gap-3 shrink-0">
             <div className="p-3.5 rounded-2xl bg-dark-900 border border-dark-700 text-center">
               <p className="text-xl sm:text-2xl font-extrabold text-white">{papers.length}</p>
               <p className="text-[11px] text-gray-400">Paper 2s</p>
