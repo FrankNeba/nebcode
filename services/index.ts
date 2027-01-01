@@ -173,6 +173,8 @@ export const paper2Service = {
     api.post(`/paper2/subquestions/${subQuestionId}/submit/`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
+  submitFollowup: (submissionId: string, question: string) =>
+    api.post(`/paper2/submissions/${submissionId}/followup/`, { question }),
   getMySubmissions: () => api.get('/paper2/my-submissions/'),
 
   // Payment (1,000 XAF Paper 2 Pass)

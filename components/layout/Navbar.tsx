@@ -128,11 +128,16 @@ export function Navbar() {
           <Link href="/courses" className={navLinkClass('/courses')}>
             <BookOpen className="h-4 w-4" /> Courses
           </Link>
-          <Link href="/mcq" className={navLinkClass('/mcq')}>
-            <FileCheck2 className="h-4 w-4" /> MCQs
-          </Link>
-          <Link href="/paper2" className={navLinkClass('/paper2')}>
-            <FileCheck2 className="h-4 w-4" /> Paper 2
+          <Link
+            href="/past-papers"
+            className={cn(
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 [&>svg]:shrink-0 transition-all',
+              pathname === '/past-papers' || pathname.startsWith('/mcq') || pathname.startsWith('/paper2')
+                ? 'bg-neb-600/15 text-neb-400'
+                : 'text-gray-300 hover:text-white hover:bg-dark-800'
+            )}
+          >
+            <FileCheck2 className="h-4 w-4" /> Past Papers
           </Link>
 
           {/* Labs Dropdown */}
@@ -381,18 +386,11 @@ export function Navbar() {
               <BookOpen className="h-4 w-4 text-neb-500" /> Courses
             </Link>
             <Link
-              href="/mcq"
+              href="/past-papers"
               className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-dark-800 text-sm font-medium"
               onClick={() => setOpen(false)}
             >
-              <FileCheck2 className="h-4 w-4 text-neb-500" /> MCQ Past Papers
-            </Link>
-            <Link
-              href="/paper2"
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-dark-800 text-sm font-medium"
-              onClick={() => setOpen(false)}
-            >
-              <FileCheck2 className="h-4 w-4 text-neb-500" /> Paper 2 (AI Marked)
+              <FileCheck2 className="h-4 w-4 text-neb-500" /> Past Papers (Paper 1, 2 &amp; 3)
             </Link>
             <Link
               href="/editor"

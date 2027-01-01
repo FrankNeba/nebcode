@@ -41,6 +41,8 @@ export default function Paper2DetailPage() {
   const [loading, setLoading] = useState(true);
   const [submissions, setSubmissions] = useState<Record<string, any>>({});
   const [answers, setAnswers] = useState<Record<string, SubAnswerState>>({});
+  const [followupInputs, setFollowupInputs] = useState<Record<string, string>>({});
+  const [followupSending, setFollowupSending] = useState<Record<string, boolean>>({});
   const [showPayModal, setShowPayModal] = useState(false);
   const [passPrice, setPassPrice] = useState(1000);
 
@@ -130,6 +132,24 @@ export default function Paper2DetailPage() {
     }
   };
 
+  const handleFollowupSubmit = async (sqId: string, submissionId: string) => {
+    const q = (followupInputs[sqId] || '').trim();
+    if (!q) {
+      toast.error('Please enter a follow-up question.');
+      return;
+    }
+    setFollowupSending((prev) => ({ ...prev, [sqId]: true }));
+    try {
+      const res = await paper2Service.submitFollowup(submissionId, q);
+      setSubmissions((prev) => ({ ...prev, [sqId]: res.data }));
+      setFollowupInputs((prev) => ({ ...prev, [sqId]: '' }));
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || 'Could not send follow-up.');
+    } finally {
+      setFollowupSending((prev) => ({ ...prev, [sqId]: false }));
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center py-28">
@@ -161,7 +181,7 @@ export default function Paper2DetailPage() {
 
         {paper.is_free_access ? (
           <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
-            Free {paper.year} Paper · AI Marking Enabled
+            Free {paper.year} Paper
           </span>
         ) : paper.can_submit ? (
           <span className="px-3 py-1 rounded-full bg-neb-600/20 border border-neb-500/30 text-neb-300 text-xs font-bold">
@@ -342,7 +362,7 @@ export default function Paper2DetailPage() {
                           disabled={state.submitting}
                           onClick={() => handleSubmitSubQuestion(sq)}
                           className={cn(
-                            'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition',
+                            'w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition',
                             paper.can_submit || !isAuthenticated
                               ? 'bg-neb-600 hover:bg-neb-500 text-white'
                               : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40'
@@ -351,12 +371,12 @@ export default function Paper2DetailPage() {
                           {state.submitting ? (
                             <>
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              Marking with GPT-4o-mini...
+                              Loading...
                             </>
-                          ) : paper.can_submit ? (
+                          ) : paper.can_submit || !isAuthenticated ? (
                             <>
                               <Send className="h-3.5 w-3.5" />
-                              Submit for AI Marking
+                              Submit
                             </>
                           ) : (
                             <>
@@ -368,11 +388,11 @@ export default function Paper2DetailPage() {
                       </div>
                     </div>
 
-                    {/* AI Grading Result */}
+                    {/* Feedback & 2-Question Follow-up Conversation */}
                     {subResult && (
                       <div
                         className={cn(
-                          'rounded-2xl border p-4 space-y-2.5 mt-2',
+                          'rounded-2xl border p-4 space-y-3 mt-2',
                           subResult.status === 'correct'
                             ? 'bg-emerald-500/10 border-emerald-500/30'
                             : subResult.status === 'partial'
@@ -391,7 +411,7 @@ export default function Paper2DetailPage() {
                             )}
                             <span className="text-xs font-bold text-white flex items-center gap-1.5">
                               <Sparkles className="h-3.5 w-3.5 text-neb-400" />
-                              AI Examiner Feedback
+                              Feedback
                             </span>
                           </div>
                           <span className="px-2.5 py-0.5 rounded-full bg-dark-950 text-xs font-extrabold text-white border border-dark-700">
@@ -402,6 +422,65 @@ export default function Paper2DetailPage() {
                           content={subResult.ai_feedback}
                           className="text-xs sm:text-sm text-gray-200"
                         />
+
+                        {/* Follow-up conversation (max 2 questions) */}
+                        <div className="pt-3 border-t border-dark-800/80 space-y-2.5">
+                          <div className="flex items-center justify-between text-[11px] text-gray-400">
+                            <span className="font-semibold text-gray-300">Ask a follow-up question</span>
+                            <span>
+                              {Math.max(0, subResult.followups_remaining ?? (2 - (subResult.followups?.filter((m: any) => m.role === 'user').length || 0)))} / 2 left
+                            </span>
+                          </div>
+
+                          {(subResult.followups || []).length > 0 && (
+                            <div className="space-y-2">
+                              {(subResult.followups || []).map((msg: any, idx: number) => (
+                                <div
+                                  key={idx}
+                                  className={cn(
+                                    'rounded-xl px-3 py-2 text-xs',
+                                    msg.role === 'user'
+                                      ? 'bg-dark-900 border border-dark-700 text-white ml-4'
+                                      : 'bg-dark-950/90 border border-dark-800 text-gray-200 mr-4'
+                                  )}
+                                >
+                                  <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-0.5">
+                                    {msg.role === 'user' ? 'You' : 'Tutor'}
+                                  </span>
+                                  <KatexRenderer content={msg.content} className="text-xs text-gray-200" />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {(subResult.followups_remaining ?? (2 - (subResult.followups?.filter((m: any) => m.role === 'user').length || 0))) > 0 && (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                handleFollowupSubmit(sq.id, subResult.id);
+                              }}
+                              className="flex flex-col sm:flex-row gap-2"
+                            >
+                              <input
+                                type="text"
+                                value={followupInputs[sq.id] || ''}
+                                onChange={(e) =>
+                                  setFollowupInputs((prev) => ({ ...prev, [sq.id]: e.target.value }))
+                                }
+                                placeholder="Ask a question about this answer..."
+                                disabled={Boolean(followupSending[sq.id])}
+                                className="flex-1 rounded-xl bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-neb-500"
+                              />
+                              <button
+                                type="submit"
+                                disabled={Boolean(followupSending[sq.id])}
+                                className="px-4 py-2 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shrink-0 disabled:opacity-60"
+                              >
+                                {followupSending[sq.id] ? 'Loading...' : 'Ask'}
+                              </button>
+                            </form>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

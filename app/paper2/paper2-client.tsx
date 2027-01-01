@@ -162,20 +162,20 @@ export default function Paper2Client() {
           <div className="space-y-2.5 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neb-600/15 border border-neb-600/30 text-neb-400 text-[11px] font-bold uppercase tracking-wider">
               <Sparkles className="h-3.5 w-3.5" />
-              AI-Marked Paper 2 Practice
+              GCE Paper 2
             </div>
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-              GCE A/L Paper 2 Archive &amp; Concept Search
+              GCE A/L Paper 2 Archive &amp; Search
             </h1>
             <p className="text-gray-300 text-xs sm:text-sm leading-relaxed">
-              Browse ICT &amp; Computer Science Paper 2 questions formatted in KaTeX. Type your answer or{' '}
-              <span className="text-white font-semibold">snap a photo of your handwritten solution</span>{' '}
-              and get instant GPT-4o-mini marking based on the official mark allocation.
+              Browse ICT &amp; Computer Science Paper 2 questions. Type your answer or{' '}
+              <span className="text-white font-semibold">snap a photo of your solution</span>{' '}
+              to get instant marking and feedback.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                {freeYear} GCE ICT &amp; CS Papers: Free AI Marking
+                {freeYear} GCE ICT &amp; CS Papers: Free
               </span>
               {hasPass ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neb-600/20 border border-neb-500/40 text-neb-300 text-xs font-semibold">
@@ -257,7 +257,7 @@ export default function Paper2Client() {
             disabled={searching}
             className="px-5 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-sm font-semibold transition flex items-center justify-center gap-2 shrink-0 disabled:opacity-60"
           >
-            {searching ? 'Searching...' : hasPass ? 'Search Concept' : `Unlock & Search (${passPrice} XAF)`}
+            {searching ? 'Loading...' : hasPass ? 'Search' : `Unlock & Search (${passPrice} XAF)`}
           </button>
         </form>
 
@@ -438,7 +438,7 @@ export default function Paper2Client() {
                   </div>
                   {paper.is_free_access ? (
                     <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
-                      FREE AI MARKING
+                      FREE
                     </span>
                   ) : hasPass ? (
                     <span className="px-2.5 py-1 rounded-full bg-neb-600/20 text-neb-300 text-[11px] font-bold">
