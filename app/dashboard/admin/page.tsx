@@ -49,6 +49,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { courseService, authService, paymentService } from '@/services';
 import { Button } from '@/components/ui/Button';
 import { AdminMCQManager } from '@/components/mcq/AdminMCQManager';
+import { AdminPaper2Manager } from '@/components/paper2/AdminPaper2Manager';
 import rehypeRaw from 'rehype-raw';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
@@ -56,7 +57,7 @@ import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 
-type Tab = 'uploader' | 'courses' | 'mcq' | 'users' | 'content' | 'referrals' | 'access-codes';
+type Tab = 'uploader' | 'courses' | 'mcq' | 'paper2' | 'users' | 'content' | 'referrals' | 'access-codes';
 
 export default function CourseAdminPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthStore();
@@ -771,6 +772,14 @@ export default function CourseAdminPage() {
               <FileText className="h-3.5 w-3.5" /> MCQ Papers
             </button>
             <button
+              onClick={() => setActiveTab('paper2')}
+              className={`px-4 py-2 rounded-lg text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                activeTab === 'paper2' ? 'bg-neb-600 text-white shadow-md' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" /> Paper 2
+            </button>
+            <button
               onClick={() => setActiveTab('users')}
               className={`px-4 py-2 rounded-lg text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 activeTab === 'users' ? 'bg-neb-600 text-white shadow-md' : 'text-gray-400 hover:text-white'
@@ -825,6 +834,9 @@ export default function CourseAdminPage() {
 
         {/* MCQ PAPERS TAB */}
         {activeTab === 'mcq' && <AdminMCQManager />}
+
+        {/* PAPER 2 TAB */}
+        {activeTab === 'paper2' && <AdminPaper2Manager />}
         
         {/* COURSES TAB */}
         {activeTab === 'courses' && (

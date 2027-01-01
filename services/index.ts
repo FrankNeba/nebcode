@@ -160,3 +160,41 @@ export const ambassadorService = {
   getAdminAmbassadorDetail: (id: number | string) => api.get(`/admin/ambassadors/${id}/`),
 };
 
+export const paper2Service = {
+  // Public / Student
+  getPapers: (params?: { year?: number | string; subject?: string; search?: string }) =>
+    api.get('/paper2/papers/', { params }),
+  getPaper: (id: string) => api.get(`/paper2/papers/${id}/`),
+  getTopics: (params?: { subject?: string }) => api.get('/paper2/topics/', { params }),
+  getAccessStatus: () => api.get('/paper2/access-status/'),
+  search: (params: { q?: string; topic?: string; subject?: string; year?: string }) =>
+    api.get('/paper2/search/', { params }),
+  submitSubQuestion: (subQuestionId: string, formData: FormData) =>
+    api.post(`/paper2/subquestions/${subQuestionId}/submit/`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  getMySubmissions: () => api.get('/paper2/my-submissions/'),
+
+  // Payment (1,000 XAF Paper 2 Pass)
+  initiatePayment: (phone: string, gateway: 'CM_MTN' | 'CM_ORANGE') =>
+    api.post('/paper2/payment/initiate/', { phone, gateway }),
+  getPaymentStatus: (transactionId: string) =>
+    api.get(`/paper2/payment/status/${transactionId}/`),
+
+  // Admin
+  getAdminPapers: () => api.get('/paper2/admin/papers/'),
+  createAdminPaper: (data: any) => api.post('/paper2/admin/papers/', data),
+  getAdminPaperDetail: (id: string) => api.get(`/paper2/admin/papers/${id}/`),
+  updateAdminPaper: (id: string, data: any) => api.patch(`/paper2/admin/papers/${id}/`, data),
+  deleteAdminPaper: (id: string) => api.delete(`/paper2/admin/papers/${id}/`),
+  importAdminPaper: (data: any) => api.post('/paper2/admin/import/', data),
+  createAdminQuestion: (paperId: string, data: any) =>
+    api.post(`/paper2/admin/papers/${paperId}/questions/`, data),
+  updateAdminQuestion: (questionId: string, data: any) =>
+    api.patch(`/paper2/admin/questions/${questionId}/`, data),
+  deleteAdminQuestion: (questionId: string) =>
+    api.delete(`/paper2/admin/questions/${questionId}/`),
+  rebuildEmbeddings: (only_missing = true) =>
+    api.post('/paper2/admin/embeddings/rebuild/', { only_missing }),
+};
+

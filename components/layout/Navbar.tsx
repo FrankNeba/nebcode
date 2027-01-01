@@ -131,6 +131,9 @@ export function Navbar() {
           <Link href="/mcq" className={navLinkClass('/mcq')}>
             <FileCheck2 className="h-4 w-4" /> MCQs
           </Link>
+          <Link href="/paper2" className={navLinkClass('/paper2')}>
+            <FileCheck2 className="h-4 w-4" /> Paper 2
+          </Link>
 
           {/* Labs Dropdown */}
           <div className="relative">
@@ -383,6 +386,13 @@ export function Navbar() {
               onClick={() => setOpen(false)}
             >
               <FileCheck2 className="h-4 w-4 text-neb-500" /> MCQ Past Papers
+            </Link>
+            <Link
+              href="/paper2"
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-dark-800 text-sm font-medium"
+              onClick={() => setOpen(false)}
+            >
+              <FileCheck2 className="h-4 w-4 text-neb-500" /> Paper 2 (AI Marked)
             </Link>
             <Link
               href="/editor"

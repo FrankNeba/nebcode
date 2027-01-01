@@ -1,0 +1,425 @@
+'use client';
+import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  Camera,
+  Send,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  XCircle,
+  Eye,
+  Trash2,
+  Sparkles,
+  Loader2,
+  Award,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { paper2Service } from '@/services';
+import { useAuthStore } from '@/store/auth.store';
+import { Spinner } from '@/components/ui/Spinner';
+import { KatexRenderer } from '@/components/mcq/KatexRenderer';
+import { Paper2PaymentModal } from '@/components/paper2/Paper2PaymentModal';
+import { cn } from '@/lib/utils';
+
+interface SubAnswerState {
+  text: string;
+  file: File | null;
+  previewUrl: string | null;
+  showKatexPreview: boolean;
+  submitting: boolean;
+}
+
+export default function Paper2DetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { isAuthenticated } = useAuthStore();
+
+  const [paper, setPaper] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [submissions, setSubmissions] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Record<string, SubAnswerState>>({});
+  const [showPayModal, setShowPayModal] = useState(false);
+  const [passPrice, setPassPrice] = useState(1000);
+
+  const loadPaper = useCallback(async () => {
+    if (!id) return;
+    setLoading(true);
+    try {
+      const [paperRes, accessRes] = await Promise.all([
+        paper2Service.getPaper(id),
+        paper2Service.getAccessStatus(),
+      ]);
+      setPaper(paperRes.data);
+      setSubmissions(paperRes.data?.my_submissions || {});
+      setPassPrice(accessRes.data?.pass_price ?? 1000);
+    } catch {
+      toast.error('Failed to load Paper 2.');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadPaper();
+  }, [loadPaper, isAuthenticated]);
+
+  const getSubState = (sqId: string): SubAnswerState =>
+    answers[sqId] || {
+      text: '',
+      file: null,
+      previewUrl: null,
+      showKatexPreview: false,
+      submitting: false,
+    };
+
+  const updateSubState = (sqId: string, patch: Partial<SubAnswerState>) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [sqId]: { ...getSubState(sqId), ...patch },
+    }));
+  };
+
+  const handleImageSelect = (sqId: string, file: File | null) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be 5 MB or smaller.');
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    updateSubState(sqId, { file, previewUrl });
+  };
+
+  const handleSubmitSubQuestion = async (sq: any) => {
+    if (!isAuthenticated) {
+      toast.error('Please sign in to submit your answer for AI marking.');
+      router.push(`/auth/login?next=/paper2/${id}`);
+      return;
+    }
+
+    if (!paper?.can_submit) {
+      setShowPayModal(true);
+      return;
+    }
+
+    const state = getSubState(sq.id);
+    if (!state.text.trim() && !state.file) {
+      toast.error('Type an answer or snap/upload a photo of your working.');
+      return;
+    }
+
+    updateSubState(sq.id, { submitting: true });
+    try {
+      const fd = new FormData();
+      if (state.text.trim()) fd.append('answer_text', state.text.trim());
+      if (state.file) fd.append('answer_image', state.file);
+
+      const res = await paper2Service.submitSubQuestion(sq.id, fd);
+      setSubmissions((prev) => ({ ...prev, [sq.id]: res.data }));
+      toast.success(`Marked: ${res.data.marks_awarded} / ${res.data.max_marks} marks`);
+    } catch (err: any) {
+      if (err.response?.status === 403 && err.response?.data?.requires_payment) {
+        setShowPayModal(true);
+      } else {
+        toast.error(err.response?.data?.detail || 'Failed to grade answer.');
+      }
+    } finally {
+      updateSubState(sq.id, { submitting: false });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-28">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (!paper) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
+        <p className="text-white font-bold text-lg">Paper 2 not found</p>
+        <Link href="/paper2" className="text-sm text-neb-400 hover:underline">
+          ← Back to Paper 2 Archive
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-6 md:py-10 pb-28 space-y-6 animate-in fade-in duration-300">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/paper2"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-white transition"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Paper 2 Archive
+        </Link>
+
+        {paper.is_free_access ? (
+          <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+            Free {paper.year} Paper · AI Marking Enabled
+          </span>
+        ) : paper.can_submit ? (
+          <span className="px-3 py-1 rounded-full bg-neb-600/20 border border-neb-500/30 text-neb-300 text-xs font-bold">
+            Paper 2 Pass Active
+          </span>
+        ) : (
+          <button
+            onClick={() => (isAuthenticated ? setShowPayModal(true) : router.push(`/auth/login?next=/paper2/${id}`))}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition"
+          >
+            <Lock className="h-3.5 w-3.5" /> Unlock AI Marking ({passPrice.toLocaleString()} XAF)
+          </button>
+        )}
+      </div>
+
+      {/* Paper Header */}
+      <div className="rounded-3xl bg-dark-900 border border-dark-800 p-6 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-0.5 rounded-lg bg-neb-600/20 text-neb-400 text-xs font-bold">
+            {paper.subject_display}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-200 text-xs font-bold">
+            {paper.year}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-300 text-xs font-semibold flex items-center gap-1">
+            <Award className="h-3.5 w-3.5 text-emerald-400" />
+            {paper.total_marks} Total Marks
+          </span>
+        </div>
+        <h1 className="text-2xl font-extrabold text-white">{paper.name}</h1>
+        {paper.description && <p className="text-xs sm:text-sm text-gray-400">{paper.description}</p>}
+      </div>
+
+      {/* Questions List */}
+      <div className="space-y-8">
+        {(paper.questions || []).map((q: any) => (
+          <section
+            key={q.id}
+            id={`q-${q.id}`}
+            className="rounded-3xl bg-dark-900 border border-dark-800 p-5 sm:p-6 space-y-5 shadow-lg"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-dark-800 pb-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg bg-neb-600 text-white text-xs font-extrabold">
+                    Question {q.order}
+                  </span>
+                  {q.title && <h2 className="text-base font-bold text-white">{q.title}</h2>}
+                </div>
+                {q.topics?.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {q.topics.map((t: any) => (
+                      <span
+                        key={t.id}
+                        className="px-2 py-0.5 rounded-md bg-dark-950 border border-dark-800 text-[11px] text-gray-400"
+                      >
+                        {t.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                {q.total_marks} marks
+              </span>
+            </div>
+
+            <KatexRenderer content={q.text} className="text-sm sm:text-base text-gray-100" />
+            {q.image_url && (
+              <img
+                src={q.image_url}
+                alt={`Question ${q.order} diagram`}
+                className="max-h-72 rounded-xl border border-dark-700 object-contain bg-dark-950 p-2"
+              />
+            )}
+
+            {/* Sub-questions */}
+            <div className="space-y-5 pt-2">
+              {(q.subquestions || []).map((sq: any) => {
+                const state = getSubState(sq.id);
+                const subResult = submissions[sq.id];
+
+                return (
+                  <div
+                    key={sq.id}
+                    className="rounded-2xl bg-dark-950 border border-dark-800 p-4 sm:p-5 space-y-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5 flex-1">
+                        <span className="px-2 py-0.5 rounded-md bg-dark-800 text-neb-300 text-xs font-extrabold shrink-0 mt-0.5">
+                          {sq.label}
+                        </span>
+                        <KatexRenderer content={sq.text} className="text-sm text-gray-200" />
+                      </div>
+                      <span className="text-xs font-bold text-gray-300 bg-dark-900 border border-dark-700 px-2.5 py-1 rounded-lg shrink-0">
+                        [{sq.marks} {sq.marks === 1 ? 'mark' : 'marks'}]
+                      </span>
+                    </div>
+
+                    {sq.image_url && (
+                      <img
+                        src={sq.image_url}
+                        alt={`Sub-question ${sq.label}`}
+                        className="max-h-60 rounded-xl border border-dark-800 object-contain"
+                      />
+                    )}
+
+                    {/* Answer Input Area */}
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-gray-400">
+                          Your Answer (type with KaTeX/Markdown or snap a photo)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSubState(sq.id, { showKatexPreview: !state.showKatexPreview })
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] text-neb-400 hover:text-neb-300"
+                        >
+                          <Eye className="h-3 w-3" />
+                          {state.showKatexPreview ? 'Hide Preview' : 'KaTeX Preview'}
+                        </button>
+                      </div>
+
+                      <textarea
+                        rows={3}
+                        value={state.text}
+                        onChange={(e) => updateSubState(sq.id, { text: e.target.value })}
+                        placeholder="Type your answer here... (e.g. $F = A\\overline{B} + BC$, SQL query, or explanation)"
+                        className="w-full rounded-xl bg-dark-900 border border-dark-700 px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-neb-500"
+                      />
+
+                      {state.showKatexPreview && state.text.trim() && (
+                        <div className="rounded-xl bg-dark-900/70 border border-dark-700 p-3">
+                          <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">
+                            KaTeX Preview
+                          </p>
+                          <KatexRenderer content={state.text} className="text-sm text-gray-200" />
+                        </div>
+                      )}
+
+                      {state.previewUrl && (
+                        <div className="relative inline-block">
+                          <img
+                            src={state.previewUrl}
+                            alt="Snapped answer preview"
+                            className="max-h-48 rounded-xl border border-dark-700 object-contain bg-dark-900"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updateSubState(sq.id, { file: null, previewUrl: null })}
+                            className="absolute -top-2 -right-2 p-1 rounded-full bg-red-600 text-white hover:bg-red-500 shadow"
+                            title="Remove photo"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-dark-900 border border-dark-700 hover:border-neb-500/60 text-xs font-semibold text-gray-200 cursor-pointer transition">
+                          <Camera className="h-4 w-4 text-neb-400" />
+                          <span>{state.file ? 'Change Photo' : 'Snap / Upload Answer'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            capture="environment"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleImageSelect(sq.id, e.target.files?.[0] || null)
+                            }
+                          />
+                        </label>
+
+                        <button
+                          type="button"
+                          disabled={state.submitting}
+                          onClick={() => handleSubmitSubQuestion(sq)}
+                          className={cn(
+                            'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition',
+                            paper.can_submit || !isAuthenticated
+                              ? 'bg-neb-600 hover:bg-neb-500 text-white'
+                              : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40'
+                          )}
+                        >
+                          {state.submitting ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              Marking with GPT-4o-mini...
+                            </>
+                          ) : paper.can_submit ? (
+                            <>
+                              <Send className="h-3.5 w-3.5" />
+                              Submit for AI Marking
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="h-3.5 w-3.5" />
+                              Unlock to Submit ({passPrice} XAF)
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* AI Grading Result */}
+                    {subResult && (
+                      <div
+                        className={cn(
+                          'rounded-2xl border p-4 space-y-2.5 mt-2',
+                          subResult.status === 'correct'
+                            ? 'bg-emerald-500/10 border-emerald-500/30'
+                            : subResult.status === 'partial'
+                            ? 'bg-amber-500/10 border-amber-500/30'
+                            : 'bg-red-500/10 border-red-500/30'
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            {subResult.status === 'correct' ? (
+                              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                            ) : subResult.status === 'partial' ? (
+                              <AlertCircle className="h-4 w-4 text-amber-400" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-400" />
+                            )}
+                            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                              <Sparkles className="h-3.5 w-3.5 text-neb-400" />
+                              AI Examiner Feedback
+                            </span>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-dark-950 text-xs font-extrabold text-white border border-dark-700">
+                            {subResult.marks_awarded} / {subResult.max_marks} marks
+                          </span>
+                        </div>
+                        <KatexRenderer
+                          content={subResult.ai_feedback}
+                          className="text-xs sm:text-sm text-gray-200"
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <Paper2PaymentModal
+        isOpen={showPayModal}
+        onClose={() => setShowPayModal(false)}
+        onUnlocked={() => {
+          loadPaper();
+        }}
+        price={passPrice}
+      />
+    </div>
+  );
+}

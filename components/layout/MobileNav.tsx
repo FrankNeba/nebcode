@@ -193,6 +193,20 @@ export function MobileNav() {
         </Link>
 
         <Link
+          href="/paper2"
+          onClick={() => setShowLabsSheet(false)}
+          className={cn(
+            'flex flex-col items-center gap-0.5 transition-all duration-200 px-3 py-1 rounded-xl',
+            pathname === '/paper2' || pathname.startsWith('/paper2/')
+              ? 'text-neb-400 scale-105 font-bold'
+              : 'text-gray-500 hover:text-gray-300'
+          )}
+        >
+          <FileCheck2 className="h-5 w-5" />
+          <span className="text-[10px] font-medium">Paper 2</span>
+        </Link>
+
+        <Link
           href="/dashboard/profile"
           onClick={() => setShowLabsSheet(false)}
           className={cn(
