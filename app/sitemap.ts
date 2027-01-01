@@ -1,11 +1,34 @@
 import { MetadataRoute } from 'next';
 
+async function fetchJsonList(path: string): Promise<any[]> {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://nebcodeback.ngwafrank.com';
+  for (const endpoint of [apiUrl, 'https://nebcodeback.ngwafrank.com']) {
+    try {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(`${endpoint}${path}`, {
+        signal: controller.signal,
+        next: { revalidate: 3600 },
+      });
+      clearTimeout(id);
+      if (res.ok) {
+        const data = await res.json();
+        return Array.isArray(data) ? data : data?.results || [];
+      }
+    } catch {
+      // Try fallback endpoint
+    }
+  }
+  return [];
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://nebcode.ngwafrank.com';
 
   const routes = [
     '',
     '/courses',
+    '/past-papers',
     '/mcq',
     '/paper2',
     '/web-lab',
@@ -14,47 +37,43 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/pricing',
     '/contact',
     '/ambassador',
-    '/auth/login',
-    '/auth/register',
   ];
+
+  const highFreq = new Set(['', '/courses', '/past-papers', '/mcq', '/paper2']);
 
   const staticUrls: MetadataRoute.Sitemap = routes.map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: route === '' || route === '/courses' || route === '/mcq' ? 'daily' : 'weekly',
-    priority: route === '' ? 1.0 : route === '/courses' || route === '/mcq' ? 0.9 : 0.7,
+    changeFrequency: highFreq.has(route) ? 'daily' : 'weekly',
+    priority: route === '' ? 1.0 : highFreq.has(route) ? 0.9 : 0.7,
   }));
 
-  let courseUrls: MetadataRoute.Sitemap = [];
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://nebcodeback.ngwafrank.com';
+  const [courses, mcqPapers, paper2Papers] = await Promise.all([
+    fetchJsonList('/api/v1/courses/'),
+    fetchJsonList('/api/v1/mcq/papers/'),
+    fetchJsonList('/api/v1/paper2/papers/'),
+  ]);
 
-  for (const endpoint of [apiUrl, 'https://nebcodeback.ngwafrank.com']) {
-    try {
-      const controller = new AbortController();
-      const id = setTimeout(() => controller.abort(), 5000);
+  const courseUrls: MetadataRoute.Sitemap = courses.map((course: any) => ({
+    url: `${baseUrl}/courses/${course.slug || course.id}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly',
+    priority: 0.85,
+  }));
 
-      const res = await fetch(`${endpoint}/api/v1/courses/`, {
-        signal: controller.signal,
-        next: { revalidate: 3600 },
-      });
+  const mcqUrls: MetadataRoute.Sitemap = mcqPapers.map((p: any) => ({
+    url: `${baseUrl}/mcq/${p.id}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly',
+    priority: 0.85,
+  }));
 
-      clearTimeout(id);
+  const paper2Urls: MetadataRoute.Sitemap = paper2Papers.map((p: any) => ({
+    url: `${baseUrl}/paper2/${p.id}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly',
+    priority: 0.85,
+  }));
 
-      if (res.ok) {
-        const data = await res.json();
-        const courses = data.results || data || [];
-        courseUrls = courses.map((course: any) => ({
-          url: `${baseUrl}/courses/${course.slug || course.id}`,
-          lastModified: new Date(),
-          changeFrequency: 'weekly' as const,
-          priority: 0.85,
-        }));
-        break;
-      }
-    } catch {
-      // Try fallback endpoint
-    }
-  }
-
-  return [...staticUrls, ...courseUrls];
+  return [...staticUrls, ...courseUrls, ...mcqUrls, ...paper2Urls];
 }

@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/courses', '/mcq', '/paper2', '/pricing', '/contact', '/ambassador'],
+        allow: ['/', '/courses', '/past-papers', '/mcq', '/paper2', '/pricing', '/contact', '/ambassador'],
         disallow: [
           '/dashboard/',
           '/admin/',
@@ -15,7 +15,6 @@ export default function robots(): MetadataRoute.Robots {
           '/auth/verify-email',
           '/editor',
           '/mysql-lab',
-          '/mcq/*',
         ],
       },
     ],

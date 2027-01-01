@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: 'Past Papers — Paper 1, Paper 2 & Paper 3 | Nebcode',
   description:
     'Practice GCE Advanced Level ICT and Computer Science Past Papers: Paper 1 (MCQs), Paper 2 (Structured Questions), and Paper 3 (Practical).',
+  alternates: {
+    canonical: 'https://nebcode.ngwafrank.com/past-papers',
+  },
 };
 
 export default function PastPapersHubPage() {

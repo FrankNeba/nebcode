@@ -56,10 +56,10 @@ export const metadata: Metadata = {
     siteName: 'Nebcode',
     images: [
       {
-        url: '/logo.jpeg',
-        width: 800,
-        height: 800,
-        alt: 'Nebcode Learning Platform',
+        url: '/og-banner.png',
+        width: 1200,
+        height: 630,
+        alt: 'Nebcode Learning Platform — GCE Past Papers & Coding Labs',
       },
     ],
     locale: 'en_US',
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
     title: 'Nebcode — C Programming, MySQL & GCE MCQ Platform',
     description:
       'Write and run C programs, query a live MySQL database, and practice GCE MCQ past papers from your phone or PC.',
-    images: ['/logo.jpeg'],
+    images: ['/og-banner.png'],
   },
   manifest: '/manifest.json',
   icons: {
