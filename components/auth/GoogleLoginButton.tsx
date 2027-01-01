@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { authService } from '@/services';
 import Cookies from 'js-cookie';
@@ -12,7 +12,31 @@ interface GoogleLoginButtonProps {
 
 export default function GoogleLoginButton({ onSuccess }: GoogleLoginButtonProps) {
   const buttonRef = useRef<HTMLDivElement>(null);
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
+
   const { fetchUser } = useAuthStore();
+  const [otpRequired, setOtpRequired] = useState(false);
+  const [pendingCredential, setPendingCredential] = useState<string | null>(null);
+  const [otp, setOtp] = useState('');
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+
+  const completeLogin = async (data: any) => {
+    const isSecure = typeof window !== 'undefined' ? window.location.protocol === 'https:' : process.env.NODE_ENV === 'production';
+    const cookieOptions = {
+      expires: 7,
+      path: '/',
+      secure: isSecure,
+      sameSite: 'lax' as const,
+    };
+
+    Cookies.set('access_token', data.access, cookieOptions);
+    Cookies.set('refresh_token', data.refresh, cookieOptions);
+
+    await fetchUser();
+    toast.success('Authenticated with Google!');
+    onSuccessRef.current(Boolean(data.is_new_user));
+  };
 
   useEffect(() => {
     if (!document.getElementById('google-gsi-script')) {
@@ -29,21 +53,15 @@ export default function GoogleLoginButton({ onSuccess }: GoogleLoginButtonProps)
         const credential = response.credential;
         const device_id = getOrCreateDeviceId();
         const { data } = await authService.googleAuth({ token: credential, device_id: device_id || undefined });
-        
-        const isSecure = typeof window !== 'undefined' ? window.location.protocol === 'https:' : process.env.NODE_ENV === 'production';
-        const cookieOptions = {
-          expires: 7,
-          path: '/',
-          secure: isSecure,
-          sameSite: 'lax' as const
-        };
-        
-        Cookies.set('access_token', data.access, cookieOptions);
-        Cookies.set('refresh_token', data.refresh, cookieOptions);
-        
-        await fetchUser();
-        toast.success('Authenticated with Google!');
-        onSuccess(data.is_new_user);
+
+        if (data?.otp_required) {
+          setPendingCredential(credential);
+          setOtpRequired(true);
+          toast.success(data.detail || 'New device detected! Check your email for the 6-digit OTP.');
+          return;
+        }
+
+        await completeLogin(data);
       } catch (err: any) {
         console.error(err);
         toast.error(err?.response?.data?.detail || 'Google authentication failed.');
@@ -71,15 +89,68 @@ export default function GoogleLoginButton({ onSuccess }: GoogleLoginButtonProps)
       }
     };
 
+    if ((window as any).google) {
+      initGoogleSignIn();
+      return;
+    }
+
     const interval = setInterval(() => {
       if ((window as any).google) {
         initGoogleSignIn();
         clearInterval(interval);
       }
-    }, 500);
+    }, 300);
 
     return () => clearInterval(interval);
-  }, [fetchUser, onSuccess]);
+  }, []);
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingCredential || !otp.trim()) {
+      toast.error('Please enter the 6-digit OTP from your email.');
+      return;
+    }
+    setVerifyingOtp(true);
+    try {
+      const device_id = getOrCreateDeviceId();
+      const { data } = await authService.googleAuth({
+        token: pendingCredential,
+        device_id: device_id || undefined,
+        otp: otp.trim(),
+      });
+      await completeLogin(data);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Invalid or expired OTP.');
+    } finally {
+      setVerifyingOtp(false);
+    }
+  };
+
+  if (otpRequired) {
+    return (
+      <form onSubmit={handleVerifyOtp} className="w-full space-y-3 text-left">
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+          New device detected. Enter the 6-digit OTP sent to your email to switch your active device.
+        </div>
+        <input
+          type="text"
+          value={otp}
+          onChange={(e) => setOtp(e.target.value)}
+          placeholder="6-digit OTP"
+          maxLength={6}
+          className="w-full rounded-xl bg-dark-950 border border-dark-700 px-3.5 py-2.5 text-sm text-white text-center tracking-widest focus:outline-none focus:border-neb-500"
+          autoFocus
+        />
+        <button
+          type="submit"
+          disabled={verifyingOtp}
+          className="w-full py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition disabled:opacity-60"
+        >
+          {verifyingOtp ? 'Loading...' : 'Verify & Continue'}
+        </button>
+      </form>
+    );
+  }
 
   return (
     <div className="w-full flex justify-center py-1">
