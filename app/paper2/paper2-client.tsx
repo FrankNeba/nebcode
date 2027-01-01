@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -14,6 +14,8 @@ import {
   CheckCircle2,
   FileText,
   Award,
+  ChevronDown,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { paper2Service } from '@/services';
@@ -46,9 +48,22 @@ export default function Paper2Client() {
   // Concept & Topic Search state (paid feature)
   const [conceptQuery, setConceptQuery] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [topicDropdownOpen, setTopicDropdownOpen] = useState(false);
+  const [topicFilterQuery, setTopicFilterQuery] = useState('');
+  const topicDropdownRef = useRef<HTMLDivElement | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<any[] | null>(null);
   const [searchMode, setSearchMode] = useState<string>('');
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (topicDropdownRef.current && !topicDropdownRef.current.contains(e.target as Node)) {
+        setTopicDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const loadInitial = useCallback(async () => {
     setLoading(true);
@@ -262,30 +277,107 @@ export default function Paper2Client() {
           </button>
         </form>
 
-        {/* Topic Chips */}
+        {/* Searchable Topic Dropdown */}
         {topics.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-[11px] font-semibold text-gray-400 flex items-center gap-1 mr-1">
-              <Tag className="h-3 w-3" /> Topics:
-            </span>
-            {topics.map((t) => {
-              const active = selectedTopic === t.slug;
-              return (
+          <div className="relative" ref={topicDropdownRef}>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTopicDropdownOpen((o) => !o)}
+                className={cn(
+                  'w-full sm:w-80 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition',
+                  selectedTopic !== 'all'
+                    ? 'bg-neb-600/15 border-neb-500/60 text-white'
+                    : 'bg-dark-950 border-dark-700 text-gray-300 hover:border-dark-600'
+                )}
+              >
+                <span className="flex items-center gap-2 truncate">
+                  <Tag className="h-3.5 w-3.5 text-neb-400 shrink-0" />
+                  <span className="truncate">
+                    {selectedTopic === 'all'
+                      ? 'Filter by Topic'
+                      : topics.find((t) => t.slug === selectedTopic)?.name || selectedTopic}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  {!hasPass && <Lock className="h-3 w-3 text-amber-400" />}
+                  <ChevronDown className={cn('h-4 w-4 text-gray-400 transition-transform', topicDropdownOpen && 'rotate-180')} />
+                </span>
+              </button>
+
+              {selectedTopic !== 'all' && (
                 <button
-                  key={t.id}
-                  onClick={() => handleTopicClick(t.slug)}
-                  className={cn(
-                    'px-2.5 py-1 rounded-full text-xs font-medium border transition flex items-center gap-1',
-                    active
-                      ? 'bg-neb-600 text-white border-neb-500'
-                      : 'bg-dark-950 text-gray-300 border-dark-700 hover:border-neb-600/50 hover:text-white'
-                  )}
+                  type="button"
+                  onClick={() => handleTopicClick('all')}
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-dark-950 border border-dark-700 text-xs text-gray-400 hover:text-white transition"
                 >
-                  {!hasPass && <Lock className="h-2.5 w-2.5 text-amber-400" />}
-                  {t.name}
+                  <X className="h-3.5 w-3.5" /> Clear Topic
                 </button>
-              );
-            })}
+              )}
+            </div>
+
+            {topicDropdownOpen && (
+              <div className="absolute z-30 mt-2 w-full sm:w-80 rounded-2xl bg-dark-900 border border-dark-700 shadow-2xl overflow-hidden">
+                <div className="p-2.5 border-b border-dark-800">
+                  <div className="relative">
+                    <Search className="h-3.5 w-3.5 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={topicFilterQuery}
+                      onChange={(e) => setTopicFilterQuery(e.target.value)}
+                      placeholder="Search topics..."
+                      autoFocus
+                      className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-dark-950 border border-dark-700 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-neb-500"
+                    />
+                  </div>
+                </div>
+                <div className="max-h-60 overflow-y-auto divide-y divide-dark-800/60">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopicDropdownOpen(false);
+                      setTopicFilterQuery('');
+                      setSelectedTopic('all');
+                      if (!conceptQuery.trim()) setSearchResults(null);
+                      else runSearch(conceptQuery, 'all');
+                    }}
+                    className={cn(
+                      'w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between hover:bg-dark-800 transition',
+                      selectedTopic === 'all' ? 'text-neb-400 font-bold' : 'text-gray-300'
+                    )}
+                  >
+                    <span>All Topics</span>
+                  </button>
+                  {topics
+                    .filter((t) =>
+                      !topicFilterQuery.trim()
+                        ? true
+                        : t.name.toLowerCase().includes(topicFilterQuery.trim().toLowerCase())
+                    )
+                    .map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setTopicDropdownOpen(false);
+                          setTopicFilterQuery('');
+                          handleTopicClick(t.slug);
+                        }}
+                        className={cn(
+                          'w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between gap-2 hover:bg-dark-800 transition',
+                          selectedTopic === t.slug ? 'bg-neb-600/15 text-neb-300 font-bold' : 'text-gray-200'
+                        )}
+                      >
+                        <span className="truncate">{t.name}</span>
+                        <span className="flex items-center gap-1.5 shrink-0 text-[11px] text-gray-500">
+                          {t.question_count ?? 0}
+                          {!hasPass && <Lock className="h-3 w-3 text-amber-400" />}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
