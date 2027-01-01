@@ -205,3 +205,19 @@ export const paper2Service = {
     api.post('/paper2/admin/embeddings/rebuild/', { only_missing }),
 };
 
+export const paper3Service = {
+  getPapers: (params?: { year?: number | string; subject?: string }) =>
+    api.get('/paper3/papers/', { params }),
+  getPaper: (id: string) => api.get(`/paper3/papers/${id}/`),
+  runMysql: (paperId: string, sql: string) =>
+    api.post(`/paper3/papers/${paperId}/mysql-run/`, { sql }),
+  resetMysql: (paperId: string) =>
+    api.post(`/paper3/papers/${paperId}/mysql-reset/`),
+  submitSubTask: (subTaskId: string, formData: FormData) =>
+    api.post(`/paper3/subtasks/${subTaskId}/submit/`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  submitFollowup: (submissionId: string, question: string) =>
+    api.post(`/paper3/submissions/${submissionId}/followup/`, { question }),
+};
+

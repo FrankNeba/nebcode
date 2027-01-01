@@ -39,14 +39,14 @@ export default function PastPapersHubPage() {
     {
       badge: 'Paper 3',
       title: 'Practical & Coding',
-      desc: 'Hands-on C programming, MySQL, Web, and Excel practical tasks.',
-      href: '/access-lab',
+      desc: 'Solve real Database (MySQL/Access), Spreadsheet (Excel), and C Programming practical tasks with live execution.',
+      href: '/paper3',
       icon: Terminal,
-      cta: 'Coming Soon · Open Labs',
-      accent: 'border-dark-800 hover:border-dark-700',
-      badgeClass: 'bg-dark-800 text-gray-300 border-dark-700',
-      tag: 'Coming Soon',
-      available: false,
+      cta: 'Open Paper 3',
+      accent: 'border-amber-700/40 hover:border-amber-500/70',
+      badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+      tag: '2026 Free',
+      available: true,
     },
   ];
 

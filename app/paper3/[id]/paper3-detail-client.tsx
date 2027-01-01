@@ -1,0 +1,579 @@
+'use client';
+import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import {
+  ArrowLeft,
+  Camera,
+  Send,
+  Database,
+  Code2,
+  RotateCcw,
+  Play,
+  CheckCircle2,
+  AlertCircle,
+  XCircle,
+  Trash2,
+  Sparkles,
+  Loader2,
+  Award,
+  Lock,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { paper3Service } from '@/services';
+import { useAuthStore } from '@/store/auth.store';
+import { Spinner } from '@/components/ui/Spinner';
+import { KatexRenderer } from '@/components/mcq/KatexRenderer';
+import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
+import { Paper2PaymentModal } from '@/components/paper2/Paper2PaymentModal';
+import { cn } from '@/lib/utils';
+
+interface SubTaskState {
+  text: string;
+  file: File | null;
+  previewUrl: string | null;
+  submitting: boolean;
+}
+
+async function compressImage(file: File): Promise<File> {
+  if (typeof window === 'undefined' || file.size <= 350 * 1024) return file;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 1400;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(file);
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (blob && blob.size < file.size) {
+            resolve(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+          } else {
+            resolve(file);
+          }
+        },
+        'image/jpeg',
+        0.82
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
+export default function Paper3DetailClient({ initialPaper = null }: { initialPaper?: any }) {
+  const { id } = useParams<{ id: string }>();
+  const { isAuthenticated } = useAuthStore();
+
+  const [paper, setPaper] = useState<any>(initialPaper);
+  const [loading, setLoading] = useState(!initialPaper);
+  const [submissions, setSubmissions] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Record<string, SubTaskState>>({});
+  const [followupInputs, setFollowupInputs] = useState<Record<string, string>>({});
+  const [followupSending, setFollowupSending] = useState<Record<string, boolean>>({});
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showPayModal, setShowPayModal] = useState(false);
+
+  // Interactive MySQL Scratchpad state (persistent per paper)
+  const [mysqlCurrentDb, setMysqlCurrentDb] = useState('');
+  const [mysqlScratchSql, setMysqlScratchSql] = useState('');
+  const [mysqlScratchOut, setMysqlScratchOut] = useState('');
+  const [mysqlRunning, setMysqlRunning] = useState(false);
+
+  const loadPaper = useCallback(async () => {
+    if (!id) return;
+    if (!initialPaper) setLoading(true);
+    try {
+      const res = await paper3Service.getPaper(id);
+      setPaper(res.data);
+      setSubmissions(res.data?.my_submissions || {});
+      setMysqlCurrentDb(res.data?.mysql_current_db || '');
+    } catch {
+      toast.error('Failed to load Paper 3.');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadPaper();
+  }, [loadPaper, isAuthenticated]);
+
+  const getState = (stId: string): SubTaskState =>
+    answers[stId] || { text: '', file: null, previewUrl: null, submitting: false };
+
+  const patchState = (stId: string, patch: Partial<SubTaskState>) =>
+    setAnswers((prev) => ({ ...prev, [stId]: { ...getState(stId), ...patch } }));
+
+  const handleImageSelect = async (stId: string, rawFile: File | null) => {
+    if (!rawFile) return;
+    const compressed = await compressImage(rawFile);
+    patchState(stId, { file: compressed, previewUrl: URL.createObjectURL(compressed) });
+  };
+
+  const handleRunScratchMysql = async () => {
+    if (!isAuthenticated) return setShowAuthModal(true);
+    if (!paper?.can_submit) return setShowPayModal(true);
+    if (!mysqlScratchSql.trim()) return toast.error('Enter SQL to run.');
+    setMysqlRunning(true);
+    try {
+      const res = await paper3Service.runMysql(id, mysqlScratchSql);
+      setMysqlCurrentDb(res.data?.current_db || '');
+      setMysqlScratchOut(res.data?.success ? res.data?.output || 'Query OK.' : `Error:\n${res.data?.error}`);
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || 'MySQL error.');
+    } finally {
+      setMysqlRunning(false);
+    }
+  };
+
+  const handleResetMysql = async () => {
+    if (!isAuthenticated) return setShowAuthModal(true);
+    if (!confirm('Reset all databases you created for this Paper 3?')) return;
+    try {
+      await paper3Service.resetMysql(id);
+      setMysqlCurrentDb('');
+      setMysqlScratchOut('Databases reset.');
+      toast.success('Paper 3 MySQL databases reset.');
+    } catch {
+      toast.error('Failed to reset databases.');
+    }
+  };
+
+  const handleSubmitSubTask = async (st: any) => {
+    if (!isAuthenticated) return setShowAuthModal(true);
+    if (!paper?.can_submit) return setShowPayModal(true);
+
+    const state = getState(st.id);
+    if (!state.text.trim() && !state.file) {
+      toast.error('Enter your answer or upload a screenshot.');
+      return;
+    }
+
+    patchState(st.id, { submitting: true });
+    try {
+      const fd = new FormData();
+      if (state.text.trim()) fd.append('answer_text', state.text.trim());
+      if (state.file) fd.append('answer_image', state.file);
+
+      const res = await paper3Service.submitSubTask(st.id, fd);
+      setSubmissions((prev) => ({ ...prev, [st.id]: res.data }));
+      toast.success(`Marked: ${res.data.marks_awarded} / ${res.data.max_marks} marks`);
+      if (st.answer_mode === 'sql') {
+        loadPaper();
+      }
+    } catch (err: any) {
+      if (err.response?.status === 403 && err.response?.data?.requires_payment) {
+        setShowPayModal(true);
+      } else {
+        toast.error(err.response?.data?.detail || 'Submission failed.');
+      }
+    } finally {
+      patchState(st.id, { submitting: false });
+    }
+  };
+
+  const handleFollowupSubmit = async (stId: string, submissionId: string) => {
+    const q = (followupInputs[stId] || '').trim();
+    if (!q) return toast.error('Enter a follow-up question.');
+    setFollowupSending((prev) => ({ ...prev, [stId]: true }));
+    try {
+      const res = await paper3Service.submitFollowup(submissionId, q);
+      setSubmissions((prev) => ({ ...prev, [stId]: res.data }));
+      setFollowupInputs((prev) => ({ ...prev, [stId]: '' }));
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || 'Could not send follow-up.');
+    } finally {
+      setFollowupSending((prev) => ({ ...prev, [stId]: false }));
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-28">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (!paper) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
+        <p className="text-white font-bold text-lg">Paper 3 not found</p>
+        <Link href="/paper3" className="text-sm text-neb-400 hover:underline">
+          ← Back to Paper 3
+        </Link>
+      </div>
+    );
+  }
+
+  const hasMysqlTasks = (paper.tasks || []).some(
+    (t: any) => t.tool_type === 'mysql' || (t.subtasks || []).some((st: any) => st.answer_mode === 'sql')
+  );
+
+  const allSubIds = (paper.tasks || []).flatMap((t: any) => (t.subtasks || []).map((st: any) => st.id));
+  const gradedSubs = allSubIds.map((sid: string) => submissions[sid]).filter(Boolean);
+  const totalScored = gradedSubs.reduce((acc: number, s: any) => acc + (Number(s.marks_awarded) || 0), 0);
+  const paperTotalMarks =
+    paper.total_marks ||
+    (paper.tasks || []).reduce((acc: number, t: any) => acc + (Number(t.total_marks) || 0), 0);
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-6 md:py-10 pb-28 space-y-6 animate-in fade-in duration-300">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/paper3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-400 hover:text-white transition"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Paper 3
+        </Link>
+
+        {paper.is_free_access ? (
+          <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+            Free {paper.year} Paper
+          </span>
+        ) : paper.can_submit ? (
+          <span className="px-3 py-1 rounded-full bg-neb-600/20 border border-neb-500/30 text-neb-300 text-xs font-bold">
+            Pass Active
+          </span>
+        ) : (
+          <button
+            onClick={() => (isAuthenticated ? setShowPayModal(true) : setShowAuthModal(true))}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold"
+          >
+            <Lock className="h-3.5 w-3.5" /> Unlock (1,000 XAF)
+          </button>
+        )}
+      </div>
+
+      {/* Header */}
+      <div className="rounded-3xl bg-dark-900 border border-dark-800 p-5 sm:p-6 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold">
+            {paper.subject_display}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-200 text-xs font-bold">
+            {paper.year}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-300 text-xs font-semibold flex items-center gap-1">
+            <Award className="h-3.5 w-3.5 text-emerald-400" />
+            {paperTotalMarks} Total Marks
+          </span>
+          {gradedSubs.length > 0 && (
+            <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
+              Your Score: {Number(totalScored.toFixed(2))} / {paperTotalMarks}
+            </span>
+          )}
+        </div>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-white">{paper.name}</h1>
+        {paper.description && <p className="text-xs sm:text-sm text-gray-400">{paper.description}</p>}
+      </div>
+
+      {/* Persistent MySQL Workspace (when paper has SQL tasks) */}
+      {hasMysqlTasks && (
+        <div className="rounded-3xl bg-dark-900 border border-emerald-800/40 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Database className="h-4 w-4 text-emerald-400" />
+              <span className="text-sm font-bold text-white">MySQL Workspace</span>
+              <span className="px-2 py-0.5 rounded bg-dark-950 border border-dark-700 text-[11px] text-emerald-300 font-mono">
+                DB: {mysqlCurrentDb || 'none selected'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetMysql}
+              className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-red-400 transition"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Reset Databases
+            </button>
+          </div>
+          <p className="text-[11px] text-gray-400">
+            Databases you create (`CREATE DATABASE`, `DROP DATABASE`, `USE`) persist across all sub-tasks below. Use this scratchpad to test queries anytime.
+          </p>
+          <textarea
+            rows={3}
+            value={mysqlScratchSql}
+            onChange={(e) => setMysqlScratchSql(e.target.value)}
+            placeholder="SHOW DATABASES;  or  SELECT * FROM Customer;"
+            className="w-full rounded-xl bg-dark-950 border border-dark-700 p-3 font-mono text-xs text-emerald-200 placeholder-gray-600 focus:outline-none focus:border-emerald-500"
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleRunScratchMysql}
+              disabled={mysqlRunning}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition disabled:opacity-60"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {mysqlRunning ? 'Loading...' : 'Run SQL'}
+            </button>
+          </div>
+          {mysqlScratchOut && (
+            <pre className="rounded-xl bg-dark-950 border border-dark-800 p-3 text-[11px] font-mono text-gray-200 overflow-x-auto whitespace-pre">
+              {mysqlScratchOut}
+            </pre>
+          )}
+        </div>
+      )}
+
+      {/* Tasks */}
+      <div className="space-y-8">
+        {(paper.tasks || []).map((task: any) => (
+          <section key={task.id} className="rounded-3xl bg-dark-900 border border-dark-800 p-5 sm:p-6 space-y-5 shadow-lg">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dark-800 pb-4">
+              <div className="space-y-1">
+                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-extrabold uppercase">
+                  {task.tool_type}
+                </span>
+                <h2 className="text-lg font-bold text-white">{task.title}</h2>
+              </div>
+              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                {task.total_marks} marks
+              </span>
+            </div>
+
+            {task.scenario_text && (
+              <KatexRenderer content={task.scenario_text} className="text-xs sm:text-sm text-gray-200" />
+            )}
+
+            <div className="space-y-5 pt-1">
+              {(task.subtasks || []).map((st: any) => {
+                const state = getState(st.id);
+                const subResult = submissions[st.id];
+                const isCodeMode = st.answer_mode === 'sql' || st.answer_mode === 'c';
+
+                return (
+                  <div key={st.id} className="rounded-2xl bg-dark-950 border border-dark-800 p-4 sm:p-5 space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5 flex-1">
+                        <span className="px-2 py-0.5 rounded-md bg-dark-800 text-amber-300 text-xs font-extrabold shrink-0 mt-0.5">
+                          {st.label}
+                        </span>
+                        <KatexRenderer content={st.text} className="text-sm text-gray-200" />
+                      </div>
+                      <span className="text-xs font-bold text-gray-300 bg-dark-900 border border-dark-700 px-2.5 py-1 rounded-lg shrink-0">
+                        [{st.marks} {st.marks === 1 ? 'mark' : 'marks'}]
+                      </span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-[11px] text-gray-400">
+                        <span className="font-semibold flex items-center gap-1.5">
+                          {st.answer_mode === 'sql' && <Database className="h-3.5 w-3.5 text-emerald-400" />}
+                          {st.answer_mode === 'c' && <Code2 className="h-3.5 w-3.5 text-blue-400" />}
+                          {st.answer_mode === 'sql'
+                            ? 'Write SQL Query (runs in your Paper 3 MySQL DB)'
+                            : st.answer_mode === 'c'
+                            ? 'Write ANSI C Code (compiles & runs in sandbox)'
+                            : 'Your Answer (type or upload screenshot)'}
+                        </span>
+                      </div>
+
+                      <textarea
+                        rows={isCodeMode ? 5 : 3}
+                        value={state.text}
+                        onChange={(e) => patchState(st.id, { text: e.target.value })}
+                        placeholder={
+                          st.answer_mode === 'sql'
+                            ? 'CREATE DATABASE NinasShopDB; USE NinasShopDB;'
+                            : st.answer_mode === 'c'
+                            ? '#include <stdio.h>\nint main() {\n  ...\n}'
+                            : 'Type your answer or Excel formula (e.g. =IF(H18="OK", G18+$H$17, G18))...'
+                        }
+                        className={cn(
+                          'w-full rounded-xl bg-dark-900 border border-dark-700 px-3.5 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-neb-500',
+                          isCodeMode ? 'font-mono text-xs' : 'text-sm'
+                        )}
+                      />
+
+                      {state.previewUrl && (
+                        <div className="relative inline-block">
+                          <img
+                            src={state.previewUrl}
+                            alt="Screenshot preview"
+                            className="max-h-48 rounded-xl border border-dark-700 object-contain bg-dark-900"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => patchState(st.id, { file: null, previewUrl: null })}
+                            className="absolute -top-2 -right-2 p-1 rounded-full bg-red-600 text-white"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-dark-900 border border-dark-700 hover:border-neb-500/60 text-xs font-semibold text-gray-200 cursor-pointer transition">
+                          <Camera className="h-4 w-4 text-neb-400" />
+                          <span>{state.file ? 'Change Screenshot' : 'Upload / Snap Screenshot'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            capture="environment"
+                            className="hidden"
+                            onChange={(e) => handleImageSelect(st.id, e.target.files?.[0] || null)}
+                          />
+                        </label>
+
+                        <button
+                          type="button"
+                          disabled={state.submitting}
+                          onClick={() => handleSubmitSubTask(st)}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition disabled:opacity-60"
+                        >
+                          {state.submitting ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              Loading...
+                            </>
+                          ) : (
+                            <>
+                              <Send className="h-3.5 w-3.5" />
+                              Submit
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {subResult && (
+                      <div
+                        className={cn(
+                          'rounded-2xl border p-4 space-y-3 mt-2',
+                          subResult.status === 'correct'
+                            ? 'bg-emerald-500/10 border-emerald-500/30'
+                            : subResult.status === 'partial'
+                            ? 'bg-amber-500/10 border-amber-500/30'
+                            : 'bg-red-500/10 border-red-500/30'
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            {subResult.status === 'correct' ? (
+                              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                            ) : subResult.status === 'partial' ? (
+                              <AlertCircle className="h-4 w-4 text-amber-400" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-400" />
+                            )}
+                            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                              <Sparkles className="h-3.5 w-3.5 text-neb-400" />
+                              Feedback
+                            </span>
+                          </div>
+                          <span className="px-2.5 py-0.5 rounded-full bg-dark-950 text-xs font-extrabold text-white border border-dark-700">
+                            {subResult.marks_awarded} / {subResult.max_marks} marks
+                          </span>
+                        </div>
+
+                        {subResult.execution_output && (
+                          <div className="space-y-1">
+                            <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                              Execution Output
+                            </p>
+                            <pre className="rounded-xl bg-dark-950 border border-dark-800 p-3 text-[11px] font-mono text-gray-200 overflow-x-auto whitespace-pre">
+                              {subResult.execution_output}
+                            </pre>
+                          </div>
+                        )}
+
+                        <KatexRenderer content={subResult.ai_feedback} className="text-xs sm:text-sm text-gray-200" />
+
+                        {/* 2 Follow-up Questions */}
+                        <div className="pt-3 border-t border-dark-800/80 space-y-2.5">
+                          <div className="flex items-center justify-between text-[11px] text-gray-400">
+                            <span className="font-semibold text-gray-300">Ask a follow-up question</span>
+                            <span>
+                              {Math.max(0, subResult.followups_remaining ?? (2 - (subResult.followups?.filter((m: any) => m.role === 'user').length || 0)))} / 2 left
+                            </span>
+                          </div>
+
+                          {(subResult.followups || []).length > 0 && (
+                            <div className="space-y-2">
+                              {(subResult.followups || []).map((msg: any, idx: number) => (
+                                <div
+                                  key={idx}
+                                  className={cn(
+                                    'rounded-xl px-3 py-2 text-xs',
+                                    msg.role === 'user'
+                                      ? 'bg-dark-900 border border-dark-700 text-white ml-4'
+                                      : 'bg-dark-950/90 border border-dark-800 text-gray-200 mr-4'
+                                  )}
+                                >
+                                  <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-0.5">
+                                    {msg.role === 'user' ? 'You' : 'Tutor'}
+                                  </span>
+                                  <KatexRenderer content={msg.content} className="text-xs text-gray-200" />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {(subResult.followups_remaining ?? (2 - (subResult.followups?.filter((m: any) => m.role === 'user').length || 0))) > 0 && (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                handleFollowupSubmit(st.id, subResult.id);
+                              }}
+                              className="flex flex-col sm:flex-row gap-2"
+                            >
+                              <input
+                                type="text"
+                                value={followupInputs[st.id] || ''}
+                                onChange={(e) =>
+                                  setFollowupInputs((prev) => ({ ...prev, [st.id]: e.target.value }))
+                                }
+                                placeholder="Ask a question about this answer..."
+                                disabled={Boolean(followupSending[st.id])}
+                                className="flex-1 rounded-xl bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-neb-500"
+                              />
+                              <button
+                                type="submit"
+                                disabled={Boolean(followupSending[st.id])}
+                                className="px-4 py-2 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shrink-0 disabled:opacity-60"
+                              >
+                                {followupSending[st.id] ? 'Loading...' : 'Ask'}
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <AuthPromptModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
+      <Paper2PaymentModal
+        isOpen={showPayModal}
+        onClose={() => setShowPayModal(false)}
+        onUnlocked={() => loadPaper()}
+        price={1000}
+      />
+    </div>
+  );
+}

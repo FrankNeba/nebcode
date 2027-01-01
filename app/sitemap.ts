@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/past-papers',
     '/mcq',
     '/paper2',
+    '/paper3',
     '/web-lab',
     '/excel-lab',
     '/access-lab',
@@ -39,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/ambassador',
   ];
 
-  const highFreq = new Set(['', '/courses', '/past-papers', '/mcq', '/paper2']);
+  const highFreq = new Set(['', '/courses', '/past-papers', '/mcq', '/paper2', '/paper3']);
 
   const staticUrls: MetadataRoute.Sitemap = routes.map((route) => ({
     url: `${baseUrl}${route}`,
@@ -48,10 +49,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route === '' ? 1.0 : highFreq.has(route) ? 0.9 : 0.7,
   }));
 
-  const [courses, mcqPapers, paper2Papers] = await Promise.all([
+  const [courses, mcqPapers, paper2Papers, paper3Papers] = await Promise.all([
     fetchJsonList('/api/v1/courses/'),
     fetchJsonList('/api/v1/mcq/papers/'),
     fetchJsonList('/api/v1/paper2/papers/'),
+    fetchJsonList('/api/v1/paper3/papers/'),
   ]);
 
   const courseUrls: MetadataRoute.Sitemap = courses.map((course: any) => ({
@@ -75,5 +77,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  return [...staticUrls, ...courseUrls, ...mcqUrls, ...paper2Urls];
+  const paper3Urls: MetadataRoute.Sitemap = paper3Papers.map((p: any) => ({
+    url: `${baseUrl}/paper3/${p.id}`,
+    lastModified: new Date(),
+    changeFrequency: 'monthly',
+    priority: 0.85,
+  }));
+
+  return [...staticUrls, ...courseUrls, ...mcqUrls, ...paper2Urls, ...paper3Urls];
 }
