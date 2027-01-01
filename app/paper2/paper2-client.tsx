@@ -21,6 +21,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { Spinner } from '@/components/ui/Spinner';
 import { KatexRenderer } from '@/components/mcq/KatexRenderer';
 import { Paper2PaymentModal } from '@/components/paper2/Paper2PaymentModal';
+import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
 import { cn } from '@/lib/utils';
 
 export default function Paper2Client() {
@@ -40,6 +41,7 @@ export default function Paper2Client() {
   const [passPrice, setPassPrice] = useState(1000);
   const [freeYear, setFreeYear] = useState(2026);
   const [showPayModal, setShowPayModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Concept & Topic Search state (paid feature)
   const [conceptQuery, setConceptQuery] = useState('');
@@ -100,8 +102,7 @@ export default function Paper2Client() {
 
   const requirePassOrOpenModal = () => {
     if (!isAuthenticated) {
-      toast.error('Please sign in to unlock Paper 2 Concept & Topic Search.');
-      router.push('/auth/login?next=/paper2');
+      setShowAuthModal(true);
       return false;
     }
     if (!hasPass) {
@@ -184,7 +185,7 @@ export default function Paper2Client() {
                 </span>
               ) : (
                 <button
-                  onClick={() => (isAuthenticated ? setShowPayModal(true) : router.push('/auth/login?next=/paper2'))}
+                  onClick={() => (isAuthenticated ? setShowPayModal(true) : setShowAuthModal(true))}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-semibold transition"
                 >
                   <Lock className="h-3.5 w-3.5" />
@@ -501,6 +502,11 @@ export default function Paper2Client() {
           loadInitial();
         }}
         price={passPrice}
+      />
+
+      <AuthPromptModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
       />
     </div>
   );

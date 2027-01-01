@@ -28,6 +28,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { Spinner } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/Button';
 import { KatexRenderer } from '@/components/mcq/KatexRenderer';
+import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
 import { cn } from '@/lib/utils';
 
 type Phase = 'intro' | 'quiz' | 'result';
@@ -68,6 +69,7 @@ function MCQTestContent() {
   // Quiz state
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number | null>>({});
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
   const [showGridSheet, setShowGridSheet] = useState(false);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
@@ -179,29 +181,24 @@ function MCQTestContent() {
     [paperId, exitBrowserFullscreen]
   );
 
-  // Start the secure fullscreen exam
+  // Start the exam (publicly viewable; authentication required to select answers or submit)
   const handleStartTest = async () => {
-    if (!isAuthenticated && !authLoading) {
-      toast.error('Please sign in to take this MCQ paper.');
-      router.push('/auth/login');
-      return;
-    }
-
     setStartingTest(true);
     try {
-      // Request Fullscreen immediately inside user gesture
-      try {
-        const el: any = document.documentElement;
-        if (el.requestFullscreen) {
-          await el.requestFullscreen();
-          hadFullscreenRef.current = true;
-        } else if (el.webkitRequestFullscreen) {
-          el.webkitRequestFullscreen();
-          hadFullscreenRef.current = true;
+      if (isAuthenticated) {
+        // Request Fullscreen immediately inside user gesture for authenticated exam takers
+        try {
+          const el: any = document.documentElement;
+          if (el.requestFullscreen) {
+            await el.requestFullscreen();
+            hadFullscreenRef.current = true;
+          } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+            hadFullscreenRef.current = true;
+          }
+        } catch {
+          hadFullscreenRef.current = false;
         }
-      } catch {
-        // Mobile browser may not support hardware fullscreen API; our fixed z-[9999] viewport lock still covers 100%
-        hadFullscreenRef.current = false;
       }
 
       const { data } = await mcqService.takePaper(paperId);
@@ -221,12 +218,14 @@ function MCQTestContent() {
       isSubmittingRef.current = false;
       setPhase('quiz');
 
-      // Arm anti-cheat listeners after fullscreen transition settles
-      setTimeout(() => {
-        if (phaseRef.current === 'quiz') {
-          securityArmedRef.current = true;
-        }
-      }, 750);
+      if (isAuthenticated) {
+        // Arm anti-cheat listeners after fullscreen transition settles
+        setTimeout(() => {
+          if (phaseRef.current === 'quiz') {
+            securityArmedRef.current = true;
+          }
+        }, 750);
+      }
     } catch (err: any) {
       exitBrowserFullscreen();
       toast.error(err?.response?.data?.detail || 'Could not start test.');
@@ -251,9 +250,9 @@ function MCQTestContent() {
     return () => clearInterval(interval);
   }, [phase, submitExamNow]);
 
-  // Strict Anti-Exit / App-Switch / Fullscreen Exit Listeners
+  // Strict Anti-Exit / App-Switch / Fullscreen Exit Listeners (only when authenticated)
   useEffect(() => {
-    if (phase !== 'quiz') return;
+    if (phase !== 'quiz' || !isAuthenticated) return;
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden' && phaseRef.current === 'quiz') {
@@ -334,6 +333,10 @@ function MCQTestContent() {
   const answeredCount = Object.values(answers).filter((v) => v !== null && v !== undefined).length;
 
   const handleSelectOption = (questionId: string, optionIdx: number) => {
+    if (!isAuthenticated) {
+      setShowAuthModal(true);
+      return;
+    }
     setAnswers((prev) => ({
       ...prev,
       [questionId]: optionIdx,
@@ -796,7 +799,14 @@ function MCQTestContent() {
                   Review More
                 </button>
                 <Button
-                  onClick={() => submitExamNow({ autoSubmitted: false, reason: 'manual' })}
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      setShowSubmitConfirm(false);
+                      setShowAuthModal(true);
+                      return;
+                    }
+                    submitExamNow({ autoSubmitted: false, reason: 'manual' });
+                  }}
                   isLoading={submitting}
                   className="flex-1 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-xs font-extrabold"
                 >
@@ -806,6 +816,12 @@ function MCQTestContent() {
             </div>
           </div>
         )}
+
+        {/* Auth Prompt Modal for unauthenticated users trying to answer/submit */}
+        <AuthPromptModal
+          isOpen={showAuthModal}
+          onClose={() => setShowAuthModal(false)}
+        />
 
         {/* In-Container Image Lightbox (Doesn't break Fullscreen Lock) */}
         {zoomedImage && (

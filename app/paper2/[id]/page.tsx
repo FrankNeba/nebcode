@@ -22,6 +22,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { Spinner } from '@/components/ui/Spinner';
 import { KatexRenderer } from '@/components/mcq/KatexRenderer';
 import { Paper2PaymentModal } from '@/components/paper2/Paper2PaymentModal';
+import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
 import { cn } from '@/lib/utils';
 
 interface SubAnswerState {
@@ -44,6 +45,7 @@ export default function Paper2DetailPage() {
   const [followupInputs, setFollowupInputs] = useState<Record<string, string>>({});
   const [followupSending, setFollowupSending] = useState<Record<string, boolean>>({});
   const [showPayModal, setShowPayModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [passPrice, setPassPrice] = useState(1000);
 
   const loadPaper = useCallback(async () => {
@@ -96,8 +98,7 @@ export default function Paper2DetailPage() {
 
   const handleSubmitSubQuestion = async (sq: any) => {
     if (!isAuthenticated) {
-      toast.error('Please sign in to submit your answer for AI marking.');
-      router.push(`/auth/login?next=/paper2/${id}`);
+      setShowAuthModal(true);
       return;
     }
 
@@ -189,7 +190,7 @@ export default function Paper2DetailPage() {
           </span>
         ) : (
           <button
-            onClick={() => (isAuthenticated ? setShowPayModal(true) : router.push(`/auth/login?next=/paper2/${id}`))}
+            onClick={() => (isAuthenticated ? setShowPayModal(true) : setShowAuthModal(true))}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold hover:bg-amber-500/25 transition"
           >
             <Lock className="h-3.5 w-3.5" /> Unlock AI Marking ({passPrice.toLocaleString()} XAF)
@@ -498,6 +499,11 @@ export default function Paper2DetailPage() {
           loadPaper();
         }}
         price={passPrice}
+      />
+
+      <AuthPromptModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
       />
     </div>
   );
