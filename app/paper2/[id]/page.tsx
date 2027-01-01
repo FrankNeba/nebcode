@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -23,6 +23,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { KatexRenderer } from '@/components/mcq/KatexRenderer';
 import { Paper2PaymentModal } from '@/components/paper2/Paper2PaymentModal';
 import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
+import { MathLogicToolbar, formatPlainMathForPreview } from '@/components/paper2/MathLogicToolbar';
 import { cn } from '@/lib/utils';
 
 interface SubAnswerState {
@@ -47,6 +48,7 @@ export default function Paper2DetailPage() {
   const [showPayModal, setShowPayModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [passPrice, setPassPrice] = useState(1000);
+  const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
 
   const loadPaper = useCallback(async () => {
     if (!id) return;
@@ -209,7 +211,7 @@ export default function Paper2DetailPage() {
           </span>
           <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-300 text-xs font-semibold flex items-center gap-1">
             <Award className="h-3.5 w-3.5 text-emerald-400" />
-            {paper.total_marks} Total Marks
+            {paper.total_marks || (paper.questions || []).reduce((acc: number, q: any) => acc + (Number(q.total_marks) || 0), 0)} Total Marks
           </span>
         </div>
         <h1 className="text-2xl font-extrabold text-white">{paper.name}</h1>
@@ -291,37 +293,49 @@ export default function Paper2DetailPage() {
                     )}
 
                     {/* Answer Input Area */}
-                    <div className="space-y-3 pt-1">
-                      <div className="flex items-center justify-between">
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-semibold text-gray-400">
-                          Your Answer (type with KaTeX/Markdown or snap a photo)
+                          Your Answer (type or snap a photo)
                         </span>
                         <button
                           type="button"
                           onClick={() =>
                             updateSubState(sq.id, { showKatexPreview: !state.showKatexPreview })
                           }
-                          className="inline-flex items-center gap-1 text-[11px] text-neb-400 hover:text-neb-300"
+                          className="inline-flex items-center gap-1 text-[11px] text-neb-400 hover:text-neb-300 shrink-0"
                         >
                           <Eye className="h-3 w-3" />
-                          {state.showKatexPreview ? 'Hide Preview' : 'KaTeX Preview'}
+                          {state.showKatexPreview ? 'Hide Preview' : 'Preview'}
                         </button>
                       </div>
 
+                      <MathLogicToolbar
+                        textareaRef={{ current: textareaRefs.current[sq.id] || null }}
+                        value={state.text}
+                        onChange={(next) => updateSubState(sq.id, { text: next })}
+                      />
+
                       <textarea
+                        ref={(el) => {
+                          textareaRefs.current[sq.id] = el;
+                        }}
                         rows={3}
                         value={state.text}
                         onChange={(e) => updateSubState(sq.id, { text: e.target.value })}
-                        placeholder="Type your answer here... (e.g. $F = A\\overline{B} + BC$, SQL query, or explanation)"
+                        placeholder="Type your answer... (e.g. 2^8, 10110_2, A'B + AB', or tap a symbol above)"
                         className="w-full rounded-xl bg-dark-900 border border-dark-700 px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-neb-500"
                       />
 
                       {state.showKatexPreview && state.text.trim() && (
                         <div className="rounded-xl bg-dark-900/70 border border-dark-700 p-3">
                           <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">
-                            KaTeX Preview
+                            Formatted Preview
                           </p>
-                          <KatexRenderer content={state.text} className="text-sm text-gray-200" />
+                          <KatexRenderer
+                            content={formatPlainMathForPreview(state.text)}
+                            className="text-sm text-gray-200"
+                          />
                         </div>
                       )}
 

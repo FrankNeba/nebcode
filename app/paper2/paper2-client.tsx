@@ -201,10 +201,10 @@ export default function Paper2Client() {
               ) : (
                 <button
                   onClick={() => (isAuthenticated ? setShowPayModal(true) : setShowAuthModal(true))}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-semibold transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 text-xs font-semibold transition"
                 >
-                  <Lock className="h-3.5 w-3.5" />
-                  Unlock All Years &amp; Concept Search ({passPrice.toLocaleString()} XAF)
+                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  <span>Unlock All Years &amp; Search · {passPrice.toLocaleString()} XAF</span>
                 </button>
               )}
             </div>
@@ -232,8 +232,8 @@ export default function Paper2Client() {
               Search Questions by Concept or Topic
             </h2>
             {!hasPass && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
-                <Lock className="h-3 w-3" /> {passPrice.toLocaleString()} XAF Pass
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+                <Lock className="h-3 w-3 shrink-0" /> {passPrice.toLocaleString()} XAF
               </span>
             )}
           </div>
@@ -475,7 +475,7 @@ export default function Paper2Client() {
           <button
             onClick={() => setSelectedYear('all')}
             className={cn(
-              'px-3 py-1.5 rounded-lg text-xs font-semibold transition',
+              'px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0',
               selectedYear === 'all'
                 ? 'bg-dark-700 text-white'
                 : 'bg-dark-900 text-gray-400 hover:text-white'
