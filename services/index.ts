@@ -190,6 +190,11 @@ export const paper2Service = {
   updateAdminPaper: (id: string, data: any) => api.patch(`/paper2/admin/papers/${id}/`, data),
   deleteAdminPaper: (id: string) => api.delete(`/paper2/admin/papers/${id}/`),
   importAdminPaper: (data: any) => api.post('/paper2/admin/import/', data),
+  extractAdminPdf: (formData: FormData) =>
+    api.post('/paper2/admin/extract-pdf/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 180000,
+    }),
   createAdminQuestion: (paperId: string, data: any) =>
     api.post(`/paper2/admin/papers/${paperId}/questions/`, data),
   updateAdminQuestion: (questionId: string, data: any) =>
