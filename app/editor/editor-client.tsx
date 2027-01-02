@@ -12,6 +12,7 @@ import { OutputConsole } from '@/components/editor/OutputConsole';
 import { CodeEditor } from '@/components/editor/CodeEditor';
 import { Spinner } from '@/components/ui/Spinner';
 import { LabChatFloat } from '@/components/ui/LabChatFloat';
+import { Paper3QuestionOverlay } from '@/components/paper3/Paper3QuestionOverlay';
 import toast from 'react-hot-toast';
 
 const DEFAULT_C = `#include <stdio.h>
@@ -221,6 +222,7 @@ function EditorContent() {
           <OutputConsole />
         </div>
       </div>
+      <Paper3QuestionOverlay />
       <LabChatFloat
         labType="editor"
         labTitle="Code Editor AI Tutor"

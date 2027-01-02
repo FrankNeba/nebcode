@@ -44,6 +44,7 @@ import {
 import toast from 'react-hot-toast';
 import { LabAccessGate } from '@/components/ui/LabAccessGate';
 import { LabChatFloat } from '@/components/ui/LabChatFloat';
+import { Paper3QuestionOverlay } from '@/components/paper3/Paper3QuestionOverlay';
 import {
   SheetData,
   CellData,
@@ -167,8 +168,9 @@ export default function ExcelLabClient() {
     [sheets, activeSheetId]
   );
 
-  // Load saved state
+  // Load saved state (skip if opened from Paper 3 so lab starts blank)
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('paper3=')) return;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -2192,6 +2194,7 @@ export default function ExcelLabClient() {
         </div>
       )}
       </LabAccessGate>
+      <Paper3QuestionOverlay />
       <LabChatFloat
         labType="excel"
         labTitle="Excel AI Tutor"

@@ -20,7 +20,7 @@ import {
   Lock,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { paper3Service } from '@/services';
+import { paper3Service, executionService } from '@/services';
 import { useAuthStore } from '@/store/auth.store';
 import { Spinner } from '@/components/ui/Spinner';
 import { KatexRenderer } from '@/components/mcq/KatexRenderer';
@@ -96,6 +96,41 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
   const [showAllTasks, setShowAllTasks] = useState<boolean>(false);
   const [showMysqlScratchpad, setShowMysqlScratchpad] = useState<boolean>(false);
 
+  const [testOutputs, setTestOutputs] = useState<Record<string, { running: boolean; output: string; isError?: boolean }>>({});
+
+  const handleTestRun = async (st: any) => {
+    const code = (getState(st.id).text || '').trim();
+    if (!code) {
+      toast.error(st.answer_mode === 'sql' ? 'Enter SQL to test.' : 'Enter C code to test.');
+      return;
+    }
+    if (!isAuthenticated) return setShowAuthModal(true);
+    if (!paper?.can_submit) return setShowPayModal(true);
+
+    setTestOutputs((prev) => ({ ...prev, [st.id]: { running: true, output: '' } }));
+    try {
+      if (st.answer_mode === 'sql') {
+        const res = await paper3Service.runMysql(id, code);
+        if (res.data?.current_db !== undefined) setMysqlCurrentDb(res.data.current_db);
+        const ok = Boolean(res.data?.success);
+        const out = ok ? res.data?.output || 'Query OK.' : res.data?.error || 'MySQL Error';
+        setTestOutputs((prev) => ({ ...prev, [st.id]: { running: false, output: out, isError: !ok } }));
+      } else if (st.answer_mode === 'c') {
+        const res = await executionService.runC(code);
+        const stdout = (res.data?.stdout || '').trim();
+        const stderr = (res.data?.stderr || '').trim();
+        const out = [stdout, stderr ? `Errors:\n${stderr}` : ''].filter(Boolean).join('\n\n') || 'Program finished with no output.';
+        setTestOutputs((prev) => ({ ...prev, [st.id]: { running: false, output: out, isError: Boolean(stderr && !stdout) } }));
+      }
+    } catch (err: any) {
+      if (err?.response?.status === 403 && err?.response?.data?.requires_payment) {
+        setPayModalMode('subscription');
+        setShowPayModal(true);
+      }
+      const msg = err?.response?.data?.detail || 'Test run failed.';
+      setTestOutputs((prev) => ({ ...prev, [st.id]: { running: false, output: msg, isError: true } }));
+    }
+  };
   // Interactive MySQL Scratchpad state (persistent per paper)
   const [mysqlCurrentDb, setMysqlCurrentDb] = useState('');
   const [mysqlScratchSql, setMysqlScratchSql] = useState('');
@@ -480,7 +515,7 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
               </div>
               {targetLab && (
                 <Link
-                  href={targetLab.href}
+                  href={`${targetLab.href}?paper3=${encodeURIComponent(paper.slug || paper.id)}&task=${encodeURIComponent(task.id)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shadow-md min-h-[42px]"
@@ -563,7 +598,25 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
                         </div>
                       )}
 
-                      <div className="flex flex-wrap items-center justify-between gap-3">
+                      {testOutputs[st.id]?.output && (
+                        <div className="space-y-1">
+                          <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
+                            Test Run Output
+                          </p>
+                          <pre
+                            className={cn(
+                              'rounded-xl bg-dark-900 border p-3 text-[11px] font-mono overflow-x-auto whitespace-pre',
+                              testOutputs[st.id].isError
+                                ? 'border-red-800/60 text-red-300'
+                                : 'border-emerald-800/50 text-emerald-200'
+                            )}
+                          >
+                            {testOutputs[st.id].output}
+                          </pre>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
                         <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-dark-900 border border-dark-700 hover:border-neb-500/60 text-xs font-semibold text-gray-200 cursor-pointer transition">
                           <Camera className="h-4 w-4 text-neb-400" />
                           <span>{state.file ? 'Change Screenshot' : 'Upload / Snap Screenshot'}</span>
@@ -576,24 +629,38 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
                           />
                         </label>
 
-                        <button
-                          type="button"
-                          disabled={state.submitting}
-                          onClick={() => handleSubmitSubTask(st)}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition disabled:opacity-60"
-                        >
-                          {state.submitting ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              Loading...
-                            </>
-                          ) : (
-                            <>
-                              <Send className="h-3.5 w-3.5" />
-                              Submit
-                            </>
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                          {isCodeMode && (
+                            <button
+                              type="button"
+                              disabled={Boolean(testOutputs[st.id]?.running)}
+                              onClick={() => handleTestRun(st)}
+                              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition disabled:opacity-60"
+                            >
+                              <Play className="h-3.5 w-3.5" />
+                              {testOutputs[st.id]?.running ? 'Running...' : 'Test Run'}
+                            </button>
                           )}
-                        </button>
+
+                          <button
+                            type="button"
+                            disabled={state.submitting}
+                            onClick={() => handleSubmitSubTask(st)}
+                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition disabled:opacity-60"
+                          >
+                            {state.submitting ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                Loading...
+                              </>
+                            ) : (
+                              <>
+                                <Send className="h-3.5 w-3.5" />
+                                Submit
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
 

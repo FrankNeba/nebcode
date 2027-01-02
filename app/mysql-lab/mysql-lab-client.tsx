@@ -9,6 +9,7 @@ import { useMySQLLabStore } from '@/store/mysql-lab.store';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { LabChatFloat } from '@/components/ui/LabChatFloat';
+import { Paper3QuestionOverlay } from '@/components/paper3/Paper3QuestionOverlay';
 import toast from 'react-hot-toast';
 
 const TIPS = [
@@ -434,6 +435,7 @@ function MySQLLabContent() {
         </div>
       </div>
       <div className="h-20 md:hidden"></div>
+      <Paper3QuestionOverlay />
       <LabChatFloat
         labType="mysql"
         labTitle="MySQL AI Tutor"

@@ -39,6 +39,7 @@ import {
 import toast from 'react-hot-toast';
 import { LabAccessGate } from '@/components/ui/LabAccessGate';
 import { LabChatFloat } from '@/components/ui/LabChatFloat';
+import { Paper3QuestionOverlay } from '@/components/paper3/Paper3QuestionOverlay';
 import {
   AccessDatabase,
   TableDefinition,
@@ -99,7 +100,7 @@ const MOBILE_SQL_TOKENS = [
 ];
 
 function loadInitialDatabases(): { databases: AccessDatabase[]; activeId: string } {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || window.location.search.includes('paper3=')) {
     const blank = getBlankDatabase('Database1.accdb');
     return { databases: [blank], activeId: blank.id };
   }
@@ -2685,6 +2686,7 @@ export default function AccessLabClient() {
           }}
         />
       </div>
+      <Paper3QuestionOverlay />
     </LabAccessGate>
   );
 }

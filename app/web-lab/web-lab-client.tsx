@@ -33,6 +33,7 @@ import { FileExplorer } from '@/components/editor/FileExplorer';
 import { EditorTabs } from '@/components/editor/EditorTabs';
 import { LabAccessGate } from '@/components/ui/LabAccessGate';
 import { LabChatFloat } from '@/components/ui/LabChatFloat';
+import { Paper3QuestionOverlay } from '@/components/paper3/Paper3QuestionOverlay';
 import { useThemeStore } from '@/store/theme.store';
 import { cn, copyToClipboard } from '@/lib/utils';
 import { Spinner } from '@/components/ui/Spinner';
@@ -190,8 +191,9 @@ export default function WebLabClient() {
   const [runVersion, setRunVersion] = useState<number>(0);
   const [previewHtmlFileName, setPreviewHtmlFileName] = useState<string>('index.html');
 
-  // Load saved file tree on mount
+  // Load saved file tree on mount (skip if opened from Paper 3 so lab starts blank)
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('paper3=')) return;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -994,6 +996,7 @@ ${extraScriptTag}
         </div>
       </div>
       </LabAccessGate>
+      <Paper3QuestionOverlay />
       <LabChatFloat
         labType="web"
         labTitle="Web Dev AI Tutor"
