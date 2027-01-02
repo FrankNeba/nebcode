@@ -6,7 +6,7 @@ import { authService, paymentService } from '@/services';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { CheckCircle2, Copy, Link2, Coins, X } from 'lucide-react';
+import { CheckCircle2, Copy, Link2, Coins, X, Activity } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function ProfilePage() {
@@ -145,6 +145,25 @@ export default function ProfilePage() {
         </div>
       </div>
 
+      {/* Performance & Timetable Link Card */}
+      <Link
+        href="/dashboard/performance"
+        className="card p-4 mb-4 border border-cyan-500/25 bg-gradient-to-r from-cyan-950/25 via-dark-900 to-dark-950 flex items-center justify-between gap-4 hover:border-cyan-400/50 transition"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+            <Activity className="h-5 w-5 text-cyan-400" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-white">Performance &amp; Study Timetable</p>
+            <p className="text-xs text-gray-400">Track study hours, lab time, and set email reminders</p>
+          </div>
+        </div>
+        <span className="shrink-0 px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-bold">
+          Open →
+        </span>
+      </Link>
+
       {/* AI Coins Card */}
       <div className="card p-5 mb-4 border border-amber-500/25 bg-gradient-to-r from-amber-950/25 via-dark-900 to-dark-950 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
@@ -185,7 +204,7 @@ export default function ProfilePage() {
           <Badge variant="secondary" className="text-xs">Up to 500 FRS / Friend (1,000 FRS for Ambassadors)</Badge>
         </h2>
         <p className="text-sm text-gray-400">
-          Share your link and earn: <strong className="text-neb-300">500 FRS</strong> per yearly sub or book code (<strong className="text-neb-300">1,000 FRS</strong> for Ambassadors), <strong className="text-neb-300">250 FRS</strong> for a friend&apos;s first monthly (<strong className="text-neb-300">500 FRS</strong> for Ambassadors), and <strong className="text-neb-300">150 FRS</strong> on every renewal (<strong className="text-neb-300">300 FRS</strong> for Ambassadors).
+          Share your link and earn
         </p>
 
         {/* Referral code + link */}

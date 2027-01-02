@@ -151,6 +151,124 @@ export default function PerformancePage() {
         </div>
       </div>
 
+      {/* Weekly Study Timetable */}
+      <div className="card p-5 sm:p-6 space-y-5 border border-neb-700/30">
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <Bell className="w-5 h-5 text-neb-400" />
+              Weekly Study Timetable &amp; Email Reminders
+            </h2>
+            <p className="text-xs text-gray-400 mt-1">
+              Plan your weekly study schedule on Nebcode. When your scheduled time arrives (Cameroon time), we&apos;ll send an email reminding you to study.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleAddSlot} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-dark-950 p-4 rounded-xl border border-dark-800">
+          <div className="sm:col-span-3">
+            <label className="block text-[11px] font-semibold text-gray-400 mb-1">Day</label>
+            <select
+              value={dayOfWeek}
+              onChange={(e) => setDayOfWeek(Number(e.target.value))}
+              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
+            >
+              {DAYS.map((d) => (
+                <option key={d.value} value={d.value}>{d.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold text-gray-400 mb-1">Time</label>
+            <input
+              type="time"
+              value={studyTime}
+              onChange={(e) => setStudyTime(e.target.value)}
+              required
+              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold text-gray-400 mb-1">Focus Area</label>
+            <select
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
+            >
+              <option value="paper2">Paper 2</option>
+              <option value="paper3">Paper 3</option>
+              <option value="paper1">Paper 1 MCQ</option>
+              <option value="mysql">MySQL Lab</option>
+              <option value="excel">Excel Lab</option>
+              <option value="web">Web Dev Lab</option>
+              <option value="access">Access Lab</option>
+              <option value="editor">C / Python</option>
+              <option value="courses">Courses</option>
+            </select>
+          </div>
+          <div className="sm:col-span-3">
+            <label className="block text-[11px] font-semibold text-gray-400 mb-1">What to study</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Paper 2 Logic Gates"
+              required
+              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Button type="submit" isLoading={savingSlot} className="w-full text-xs py-2">
+              <Plus className="w-3.5 h-3.5 mr-1" /> Add
+            </Button>
+          </div>
+        </form>
+
+        {timetable.length === 0 ? (
+          <p className="text-xs text-gray-500 text-center py-4">
+            No study sessions scheduled yet. Add your first weekly slot above!
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {timetable.map((slot) => (
+              <div
+                key={slot.id}
+                className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border ${
+                  slot.is_active ? 'bg-dark-950 border-dark-700' : 'bg-dark-950/40 border-dark-800 opacity-60'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-bold text-neb-400">{slot.day_name}</span>
+                    <span className="font-mono text-white font-semibold">{slot.study_time}</span>
+                  </div>
+                  <p className="text-sm font-semibold text-white truncate mt-0.5">{slot.title}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSlot(slot)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                      slot.is_active ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/50' : 'bg-dark-800 text-gray-400'
+                    }`}
+                  >
+                    {slot.is_active ? 'Active' : 'Paused'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSlot(slot.id)}
+                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-dark-800 transition"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Time Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
@@ -300,124 +418,6 @@ export default function PerformancePage() {
             </div>
           )}
         </div>
-      </div>
-
-      {/* Weekly Study Timetable */}
-      <div className="card p-5 sm:p-6 space-y-5 border border-neb-700/30">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <Bell className="w-5 h-5 text-neb-400" />
-              Weekly Study Timetable &amp; Email Reminders
-            </h2>
-            <p className="text-xs text-gray-400 mt-1">
-              Plan your weekly study schedule on Nebcode. When your scheduled time arrives (Cameroon time), we&apos;ll send an email reminding you to study.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleAddSlot} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end bg-dark-950 p-4 rounded-xl border border-dark-800">
-          <div className="sm:col-span-3">
-            <label className="block text-[11px] font-semibold text-gray-400 mb-1">Day</label>
-            <select
-              value={dayOfWeek}
-              onChange={(e) => setDayOfWeek(Number(e.target.value))}
-              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
-            >
-              {DAYS.map((d) => (
-                <option key={d.value} value={d.value}>{d.label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-gray-400 mb-1">Time</label>
-            <input
-              type="time"
-              value={studyTime}
-              onChange={(e) => setStudyTime(e.target.value)}
-              required
-              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-gray-400 mb-1">Focus Area</label>
-            <select
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
-            >
-              <option value="paper2">Paper 2</option>
-              <option value="paper3">Paper 3</option>
-              <option value="paper1">Paper 1 MCQ</option>
-              <option value="mysql">MySQL Lab</option>
-              <option value="excel">Excel Lab</option>
-              <option value="web">Web Dev Lab</option>
-              <option value="access">Access Lab</option>
-              <option value="editor">C / Python</option>
-              <option value="courses">Courses</option>
-            </select>
-          </div>
-          <div className="sm:col-span-3">
-            <label className="block text-[11px] font-semibold text-gray-400 mb-1">What to study</label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Paper 2 Logic Gates"
-              required
-              className="w-full rounded-lg bg-dark-900 border border-dark-700 px-3 py-2 text-xs text-white"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <Button type="submit" isLoading={savingSlot} className="w-full text-xs py-2">
-              <Plus className="w-3.5 h-3.5 mr-1" /> Add
-            </Button>
-          </div>
-        </form>
-
-        {timetable.length === 0 ? (
-          <p className="text-xs text-gray-500 text-center py-4">
-            No study sessions scheduled yet. Add your first weekly slot above!
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {timetable.map((slot) => (
-              <div
-                key={slot.id}
-                className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border ${
-                  slot.is_active ? 'bg-dark-950 border-dark-700' : 'bg-dark-950/40 border-dark-800 opacity-60'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-bold text-neb-400">{slot.day_name}</span>
-                    <span className="font-mono text-white font-semibold">{slot.study_time}</span>
-                  </div>
-                  <p className="text-sm font-semibold text-white truncate mt-0.5">{slot.title}</p>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleSlot(slot)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
-                      slot.is_active ? 'bg-emerald-950 text-emerald-400 border border-emerald-800/50' : 'bg-dark-800 text-gray-400'
-                    }`}
-                  >
-                    {slot.is_active ? 'Active' : 'Paused'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteSlot(slot.id)}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-dark-800 transition"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
