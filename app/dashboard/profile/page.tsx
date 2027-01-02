@@ -156,7 +156,7 @@ export default function ProfilePage() {
             <p className="text-2xl font-extrabold text-amber-400 leading-tight">
               {aiCoins.toLocaleString()} <span className="text-xs font-semibold text-gray-400">coins</span>
             </p>
-            <p className="text-[11px] text-gray-500">1 coin = 1,000 AI tokens</p>
+           
           </div>
         </div>
         {isSubscribed ? (
@@ -234,14 +234,14 @@ export default function ProfilePage() {
       </div>
 
       {/* Change Password Card */}
-      <div className="card p-5">
+      {/* <div className="card p-5">
         <h2 className="font-semibold text-white text-sm mb-4">Change Password</h2>
         <form onSubmit={handlePw} className="flex flex-col gap-3">
           <Input label="Current password" type="password" value={pw.old_password} onChange={e => setPw(p => ({ ...p, old_password: e.target.value }))} required />
           <Input label="New password" type="password" value={pw.new_password} onChange={e => setPw(p => ({ ...p, new_password: e.target.value }))} required />
           <Button type="submit" isLoading={pwLoading} variant="secondary" size="sm" className="self-start">Update</Button>
         </form>
-      </div>
+      </div> */}
 
       {/* Withdrawal Form Modal */}
       {showWithdrawModal && (
@@ -299,13 +299,13 @@ export default function ProfilePage() {
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-start gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
                 <Coins className="w-5 h-5 text-amber-400" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-white">Buy +1,000 AI Coins</h3>
-                <p className="text-xs text-gray-400">1,000,000 AI tokens for 1,000 XAF</p>
+                <p className="text-xs text-gray-400">1,000 coins for 1,000 XAF</p>
               </div>
             </div>
             <form onSubmit={handleBuyCoins} className="space-y-4">
