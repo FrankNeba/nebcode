@@ -101,7 +101,7 @@ export const paymentService = {
   initiateCoinPurchase: (phone_number: string, gateway: string = 'CM_MTNMOMO') =>
     api.post('/payments/coins/initiate/', { phone_number, gateway }),
   // Access codes
-  generateAccessCode: () => api.post('/payments/access-codes/generate/'),
+  generateAccessCode: (coins: number = 2500) => api.post('/payments/access-codes/generate/', { coins }),
   listAccessCodes: () => api.get('/payments/access-codes/'),
   deleteAccessCode: (id: string) => api.delete(`/payments/access-codes/${id}/delete/`),
   redeemAccessCode: (code: string) => api.post('/payments/access-codes/redeem/', { code }),

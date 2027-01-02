@@ -85,6 +85,7 @@ export default function CourseAdminPage() {
   const [accessCodes, setAccessCodes] = useState<any[]>([]);
   const [accessCodesLoading, setAccessCodesLoading] = useState(false);
   const [isGeneratingCode, setIsGeneratingCode] = useState(false);
+  const [accessCodeCoins, setAccessCodeCoins] = useState<number>(2500);
   const [isDeletingCode, setIsDeletingCode] = useState<string | null>(null);
 
   // Granular JSON Upload State
@@ -170,6 +171,7 @@ export default function CourseAdminPage() {
     is_superuser: false,
     is_subscribed: false,
     subscription_expires_at: '',
+    ai_coins: 0,
   });
 
   // Referral Stats state
@@ -229,8 +231,8 @@ export default function CourseAdminPage() {
   const handleGenerateAccessCode = async () => {
     setIsGeneratingCode(true);
     try {
-      const { data } = await paymentService.generateAccessCode();
-      toast.success(`Access code ${data.code} generated successfully!`);
+      const { data } = await paymentService.generateAccessCode(accessCodeCoins);
+      toast.success(`Access code ${data.code} (${data.coins} coins) generated successfully!`);
       fetchAccessCodes();
     } catch (err: any) {
       toast.error(err.response?.data?.detail || 'Failed to generate access code.');
@@ -570,6 +572,7 @@ export default function CourseAdminPage() {
       is_superuser: !!userData.is_superuser,
       is_subscribed: !!userData.is_subscribed,
       subscription_expires_at: userData.subscription_expires_at ? new Date(userData.subscription_expires_at).toISOString().slice(0, 16) : '',
+      ai_coins: userData.ai_coins ?? Math.floor((userData.ai_tokens_balance || 0) / 1000),
     });
     setIsUserModalOpen(true);
   };
@@ -586,6 +589,7 @@ export default function CourseAdminPage() {
       is_superuser: false,
       is_subscribed: false,
       subscription_expires_at: '',
+      ai_coins: 0,
     });
     setIsUserModalOpen(true);
   };
@@ -1948,13 +1952,26 @@ export default function CourseAdminPage() {
                 <h2 className="text-xl font-bold text-white">Access Codes</h2>
                 <p className="text-xs text-gray-400">Generate and manage unique 6-character premium registration access codes.</p>
               </div>
-              <Button
-                onClick={handleGenerateAccessCode}
-                isLoading={isGeneratingCode}
-                className="shadow-neb bg-neb-600 hover:bg-neb-500 text-xs py-2 px-4 flex items-center gap-1.5 font-bold"
-              >
-                <Plus className="h-4 w-4" /> Generate Access Code
-              </Button>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex items-center gap-2 bg-dark-950 border border-dark-800 rounded-lg px-3 py-1.5">
+                  <label className="text-[11px] font-semibold text-gray-400 whitespace-nowrap">Coins:</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={100}
+                    value={accessCodeCoins}
+                    onChange={(e) => setAccessCodeCoins(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-24 bg-transparent text-xs font-bold text-amber-400 outline-none"
+                  />
+                </div>
+                <Button
+                  onClick={handleGenerateAccessCode}
+                  isLoading={isGeneratingCode}
+                  className="shadow-neb bg-neb-600 hover:bg-neb-500 text-xs py-2 px-4 flex items-center gap-1.5 font-bold"
+                >
+                  <Plus className="h-4 w-4" /> Generate Access Code
+                </Button>
+              </div>
             </div>
 
             {accessCodesLoading ? (
@@ -1974,6 +1991,7 @@ export default function CourseAdminPage() {
                     <thead>
                       <tr className="bg-dark-950/80 border-b border-dark-800 text-gray-400 font-bold uppercase tracking-wider">
                         <th className="p-4">Access Code</th>
+                        <th className="p-4">Coins</th>
                         <th className="p-4">Status</th>
                         <th className="p-4">Redeemed By</th>
                         <th className="p-4">Redeemed At</th>
@@ -1988,6 +2006,9 @@ export default function CourseAdminPage() {
                         <tr key={ac.id} className="hover:bg-dark-900/30 transition">
                           <td className="p-4 font-mono font-bold text-neb-450 text-sm">
                             {ac.code}
+                          </td>
+                          <td className="p-4 font-bold text-amber-400">
+                            {(ac.coins ?? 2500).toLocaleString()}
                           </td>
                           <td className="p-4">
                             <span
@@ -2285,6 +2306,17 @@ export default function CourseAdminPage() {
                     value={userForm.subscription_expires_at}
                     onChange={(e) => setUserForm({ ...userForm, subscription_expires_at: e.target.value })}
                     className="w-full px-3.5 py-2 text-xs bg-dark-900 border border-dark-800 rounded-lg outline-none text-white focus:border-neb-500 transition disabled:opacity-50"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-amber-400">AI Coins (1 coin = 1,000 tokens)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={userForm.ai_coins}
+                    onChange={(e) => setUserForm({ ...userForm, ai_coins: Math.max(0, Number(e.target.value) || 0) })}
+                    className="w-full px-3.5 py-2 text-xs bg-dark-900 border border-dark-800 rounded-lg outline-none text-amber-300 font-bold focus:border-amber-500 transition"
                   />
                 </div>
               </div>
