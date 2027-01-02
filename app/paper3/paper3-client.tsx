@@ -45,7 +45,7 @@ export default function Paper3Client() {
       {/* Compact Hero Banner */}
       <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-br from-amber-950/35 via-dark-900 to-dark-950 border border-amber-800/35 p-4 sm:p-6 md:p-8 mb-5 overflow-hidden shadow-xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
+          <div className="space-y-2.5 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
               <Terminal className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               GCE Paper 3 (Practical)
@@ -54,8 +54,22 @@ export default function Paper3Client() {
               GCE A/L Paper 3 Practicals
             </h1>
             <p className="text-gray-300 text-xs sm:text-sm leading-relaxed">
-              Run real MySQL queries, compile C programs, write Excel formulas, or upload screenshots — and get instant marking with step-by-step corrections.
+              Practice real GCE practicals right on your phone or computer — open the matching lab, type or snap your solution, and get instant marking.
             </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              {[
+                { step: '1', text: 'Open the matching Lab (Excel, Access, Web, C, or MySQL)' },
+                { step: '2', text: 'Type your formula/code or snap a screenshot' },
+                { step: '3', text: 'Tap Submit for instant marks & feedback' },
+              ].map((item) => (
+                <div key={item.step} className="flex items-start gap-2 rounded-xl bg-dark-950/70 border border-dark-800 px-3 py-2 text-[11px] text-gray-300">
+                  <span className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-extrabold flex items-center justify-center shrink-0 text-[10px]">
+                    {item.step}
+                  </span>
+                  <span className="leading-snug">{item.text}</span>
+                </div>
+              ))}
+            </div>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] sm:text-xs font-semibold">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -73,17 +87,17 @@ export default function Paper3Client() {
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
           {[
             { id: 'all', label: 'All Subjects' },
-            { id: 'computer_science', label: 'Computer Science' },
-            { id: 'ict', label: 'ICT' },
+            { id: 'computer_science', label: 'Computer Science (0795)' },
+            { id: 'ict', label: 'ICT (0796)' },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setSelectedSubject(tab.id as any)}
               className={cn(
-                'px-3.5 py-2 rounded-xl text-xs font-semibold transition border whitespace-nowrap',
+                'px-3.5 py-2 rounded-xl text-xs font-semibold transition border whitespace-nowrap shrink-0',
                 selectedSubject === tab.id
                   ? 'bg-neb-600 text-white border-neb-500'
                   : 'bg-dark-900 text-gray-400 border-dark-800 hover:text-white'
@@ -135,7 +149,7 @@ export default function Paper3Client() {
             <Link
               key={paper.id}
               href={`/paper3/${paper.slug || paper.id}`}
-              className="group rounded-3xl bg-dark-900 border border-dark-800 hover:border-amber-600/60 p-6 transition flex flex-col justify-between gap-4 shadow-lg"
+              className="group rounded-2xl bg-dark-900 border border-dark-800 hover:border-amber-600/60 p-4 sm:p-5 transition flex flex-col justify-between gap-3.5 shadow-lg active:scale-[0.99]"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">

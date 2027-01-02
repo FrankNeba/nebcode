@@ -92,6 +92,9 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showPayModal, setShowPayModal] = useState(false);
   const [payModalMode, setPayModalMode] = useState<'subscription' | 'coins'>('subscription');
+  const [activeTaskIdx, setActiveTaskIdx] = useState<number>(0);
+  const [showAllTasks, setShowAllTasks] = useState<boolean>(false);
+  const [showMysqlScratchpad, setShowMysqlScratchpad] = useState<boolean>(false);
 
   // Interactive MySQL Scratchpad state (persistent per paper)
   const [mysqlCurrentDb, setMysqlCurrentDb] = useState('');
@@ -278,7 +281,7 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
     (paper.tasks || []).reduce((acc: number, t: any) => acc + (Number(t.total_marks) || 0), 0);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 md:py-10 pb-28 space-y-6 animate-in fade-in duration-300">
+    <div className="max-w-4xl mx-auto px-3 sm:px-4 py-4 sm:py-8 pb-28 space-y-4 sm:space-y-6 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/paper3"
@@ -293,20 +296,20 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
           </span>
         ) : paper.can_submit ? (
           <span className="px-3 py-1 rounded-full bg-neb-600/20 border border-neb-500/30 text-neb-300 text-xs font-bold">
-            Pass Active
+            Subscribed
           </span>
         ) : (
           <button
             onClick={() => (isAuthenticated ? setShowPayModal(true) : setShowAuthModal(true))}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold"
           >
-            <Lock className="h-3.5 w-3.5" /> Unlock (1,000 XAF)
+            <Lock className="h-3.5 w-3.5" /> Subscribe to Unlock
           </button>
         )}
       </div>
 
-      {/* Header */}
-      <div className="rounded-3xl bg-dark-900 border border-dark-800 p-5 sm:p-6 space-y-2">
+      {/* Header + Progress */}
+      <div className="rounded-2xl sm:rounded-3xl bg-dark-900 border border-dark-800 p-4 sm:p-6 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-bold">
             {paper.subject_display}
@@ -316,98 +319,181 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
           </span>
           <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-300 text-xs font-semibold flex items-center gap-1">
             <Award className="h-3.5 w-3.5 text-emerald-400" />
-            {paperTotalMarks} Total Marks
+            {paperTotalMarks} Marks
+          </span>
+          <span className="px-2.5 py-0.5 rounded-lg bg-dark-800 text-gray-300 text-xs font-semibold">
+            {gradedSubs.length} / {allSubIds.length} Done
           </span>
           {gradedSubs.length > 0 && (
             <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-              Your Score: {Number(totalScored.toFixed(2))} / {paperTotalMarks}
+              Score: {Number(totalScored.toFixed(2))} / {paperTotalMarks}
             </span>
           )}
         </div>
-        <h1 className="text-xl sm:text-2xl font-extrabold text-white">{paper.name}</h1>
+        <h1 className="text-lg sm:text-2xl font-extrabold text-white leading-snug">{paper.name}</h1>
         {paper.description && <p className="text-xs sm:text-sm text-gray-400">{paper.description}</p>}
+
+        {/* Quick 3-step student guide */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-dark-800">
+          {[
+            { n: '1', t: 'Tap "Open in Lab" below to practice' },
+            { n: '2', t: 'Type your answer or snap a screenshot' },
+            { n: '3', t: 'Tap Submit for marks & feedback' },
+          ].map((s) => (
+            <div key={s.n} className="flex items-center gap-2 text-[11px] text-gray-300 bg-dark-950/70 border border-dark-800 rounded-xl px-3 py-2">
+              <span className="w-5 h-5 rounded-full bg-neb-600/25 border border-neb-500/40 text-neb-300 font-extrabold flex items-center justify-center shrink-0 text-[10px]">
+                {s.n}
+              </span>
+              <span>{s.t}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* Persistent MySQL Workspace (when paper has SQL tasks) */}
+      {/* Collapsible MySQL Scratchpad (Computer Science SQL tasks only) */}
       {hasMysqlTasks && (
-        <div className="rounded-3xl bg-dark-900 border border-emerald-800/40 p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-emerald-400" />
-              <span className="text-sm font-bold text-white">MySQL Workspace</span>
+        <div className="rounded-2xl bg-dark-900 border border-emerald-800/40 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowMysqlScratchpad((v) => !v)}
+            className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-dark-850 transition"
+          >
+            <div className="flex items-center gap-2 flex-wrap">
+              <Database className="h-4 w-4 text-emerald-400 shrink-0" />
+              <span className="text-xs sm:text-sm font-bold text-white">Quick MySQL Scratchpad</span>
               <span className="px-2 py-0.5 rounded bg-dark-950 border border-dark-700 text-[11px] text-emerald-300 font-mono">
-                DB: {mysqlCurrentDb || 'none selected'}
+                DB: {mysqlCurrentDb || 'none'}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={handleResetMysql}
-              className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-red-400 transition"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Reset Databases
-            </button>
-          </div>
-          <p className="text-[11px] text-gray-400">
-            Databases you create (`CREATE DATABASE`, `DROP DATABASE`, `USE`) persist across all sub-tasks below. Use this scratchpad to test queries anytime.
-          </p>
-          <textarea
-            rows={3}
-            value={mysqlScratchSql}
-            onChange={(e) => setMysqlScratchSql(e.target.value)}
-            placeholder="SHOW DATABASES;  or  SELECT * FROM Customer;"
-            className="w-full rounded-xl bg-dark-950 border border-dark-700 p-3 font-mono text-xs text-emerald-200 placeholder-gray-600 focus:outline-none focus:border-emerald-500"
-          />
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={handleRunScratchMysql}
-              disabled={mysqlRunning}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition disabled:opacity-60"
-            >
-              <Play className="h-3.5 w-3.5" />
-              {mysqlRunning ? 'Loading...' : 'Run SQL'}
-            </button>
-          </div>
-          {mysqlScratchOut && (
-            <pre className="rounded-xl bg-dark-950 border border-dark-800 p-3 text-[11px] font-mono text-gray-200 overflow-x-auto whitespace-pre">
-              {mysqlScratchOut}
-            </pre>
+            <span className="text-[11px] font-bold text-emerald-400 shrink-0">
+              {showMysqlScratchpad ? 'Hide ▲' : 'Test SQL ▼'}
+            </span>
+          </button>
+
+          {showMysqlScratchpad && (
+            <div className="px-4 pb-4 pt-1 space-y-3 border-t border-dark-800">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] text-gray-400">
+                  Databases persist across all sub-tasks below.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleResetMysql}
+                  className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-red-400 transition shrink-0"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset DB
+                </button>
+              </div>
+              <textarea
+                rows={3}
+                value={mysqlScratchSql}
+                onChange={(e) => setMysqlScratchSql(e.target.value)}
+                placeholder="SHOW DATABASES;  or  SELECT * FROM Customer;"
+                className="w-full rounded-xl bg-dark-950 border border-dark-700 p-3 font-mono text-xs text-emerald-200 placeholder-gray-600 focus:outline-none focus:border-emerald-500"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleRunScratchMysql}
+                  disabled={mysqlRunning}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition disabled:opacity-60"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {mysqlRunning ? 'Loading...' : 'Run SQL'}
+                </button>
+              </div>
+              {mysqlScratchOut && (
+                <pre className="rounded-xl bg-dark-950 border border-dark-800 p-3 text-[11px] font-mono text-gray-200 overflow-x-auto whitespace-pre">
+                  {mysqlScratchOut}
+                </pre>
+              )}
+            </div>
           )}
         </div>
       )}
 
+      {/* Task Switcher Tabs (easy navigation on mobile) */}
+      {(paper.tasks || []).length > 1 && (
+        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2">
+            {(paper.tasks || []).map((t: any, idx: number) => {
+              const tSubIds = (t.subtasks || []).map((s: any) => s.id);
+              const tDone = tSubIds.filter((sid: string) => Boolean(submissions[sid])).length;
+              const selected = !showAllTasks && activeTaskIdx === idx;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setShowAllTasks(false);
+                    setActiveTaskIdx(idx);
+                  }}
+                  className={cn(
+                    'px-3.5 py-2 rounded-xl text-xs font-bold transition border whitespace-nowrap shrink-0 flex items-center gap-1.5',
+                    selected
+                      ? 'bg-neb-600 text-white border-neb-500 shadow-md'
+                      : 'bg-dark-900 text-gray-300 border-dark-800 hover:text-white'
+                  )}
+                >
+                  <span>Task {idx + 1}</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/25">
+                    {tDone}/{tSubIds.length}
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setShowAllTasks((v) => !v)}
+              className={cn(
+                'px-3 py-2 rounded-xl text-xs font-semibold transition border whitespace-nowrap shrink-0',
+                showAllTasks
+                  ? 'bg-dark-700 text-white border-dark-600'
+                  : 'bg-dark-900 text-gray-400 border-dark-800 hover:text-white'
+              )}
+            >
+              Show All
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Tasks */}
-      <div className="space-y-8">
-        {(paper.tasks || []).map((task: any) => {
+      <div className="space-y-6">
+        {(paper.tasks || [])
+          .filter((_: any, idx: number) => showAllTasks || (paper.tasks || []).length <= 1 || idx === activeTaskIdx)
+          .map((task: any) => {
           const targetLab = getLabForTask(paper.subject, task);
           return (
-          <section key={task.id} className="rounded-3xl bg-dark-900 border border-dark-800 p-5 sm:p-6 space-y-5 shadow-lg">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dark-800 pb-4">
+          <section key={task.id} className="rounded-2xl sm:rounded-3xl bg-dark-900 border border-dark-800 p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-lg">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-dark-800 pb-4">
               <div className="space-y-1">
-                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-extrabold uppercase">
-                  {targetLab?.badge || task.tool_type}
-                </span>
-                <h2 className="text-lg font-bold text-white">{task.title}</h2>
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-extrabold uppercase">
+                    {targetLab?.badge || task.tool_type}
+                  </span>
+                  <span className="text-xs font-bold text-emerald-400">
+                    {task.total_marks} marks
+                  </span>
+                </div>
+                <h2 className="text-base sm:text-lg font-bold text-white leading-snug">{task.title}</h2>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {targetLab && (
-                  <Link
-                    href={targetLab.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shadow-md"
-                  >
-                    {targetLab.label} ↗
-                  </Link>
-                )}
-                <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-                  {task.total_marks} marks
-                </span>
-              </div>
+              {targetLab && (
+                <Link
+                  href={targetLab.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shadow-md min-h-[42px]"
+                >
+                  {targetLab.label} ↗
+                </Link>
+              )}
             </div>
 
             {task.scenario_text && (
-              <KatexRenderer content={task.scenario_text} className="text-xs sm:text-sm text-gray-200" />
+              <div className="rounded-xl bg-dark-950/70 border border-dark-800 p-3.5 sm:p-4">
+                <KatexRenderer content={task.scenario_text} className="text-xs sm:text-sm text-gray-200 leading-relaxed" />
+              </div>
             )}
 
             <div className="space-y-5 pt-1">
