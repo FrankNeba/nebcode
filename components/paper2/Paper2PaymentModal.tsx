@@ -79,7 +79,7 @@ export function Paper2PaymentModal({
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Lab AI Tutor + <strong className="text-amber-400">2,500 AI Coins</strong> (2.5M tokens) included</span>
+                <span>Lab AI Tutor + <strong className="text-amber-400">2,500 AI Coins</strong> included</span>
               </div>
             </div>
 
