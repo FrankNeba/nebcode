@@ -221,7 +221,27 @@ function EditorContent() {
           <OutputConsole />
         </div>
       </div>
-      <LabChatFloat labType="editor" labTitle="Code Editor AI Tutor" />
+      <LabChatFloat
+        labType="editor"
+        labTitle="Code Editor AI Tutor"
+        getContext={() => {
+          const { activeFile: file, output, wsOutput } = useEditorStore.getState();
+          const parts: string[] = [];
+          if (file) {
+            parts.push(`Open file: ${file.name} (${file.language || 'code'})`);
+            if (file.content) {
+              parts.push(`Code:\n\`\`\`${file.language || ''}\n${file.content.slice(0, 2200)}\n\`\`\``);
+            }
+          }
+          if (wsOutput && wsOutput.length > 0) {
+            parts.push(`Recent terminal output:\n${wsOutput.slice(-15).join('').slice(0, 600)}`);
+          } else if (output) {
+            const outText = [output.stdout, output.stderr].filter(Boolean).join('\n');
+            if (outText) parts.push(`Last execution output:\n${outText.slice(0, 600)}`);
+          }
+          return parts.join('\n\n');
+        }}
+      />
     </div>
   );
 }
