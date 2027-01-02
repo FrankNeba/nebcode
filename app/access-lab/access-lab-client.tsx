@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { LabAccessGate } from '@/components/ui/LabAccessGate';
+import { LabChatFloat } from '@/components/ui/LabChatFloat';
 import {
   AccessDatabase,
   TableDefinition,
@@ -2666,6 +2667,7 @@ export default function AccessLabClient() {
             </div>
           </div>
         )}
+        <LabChatFloat labType="access" labTitle="Access AI Tutor" />
       </div>
     </LabAccessGate>
   );

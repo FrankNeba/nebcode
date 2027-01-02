@@ -65,8 +65,18 @@ export function LabAccessGate({ labName, hideBanner = false, children }: LabAcce
     };
   }, [isAuthenticated, isSubscribed]);
 
+  // 0. Show loading state while checking lab access
+  if (checking) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[calc(100dvh-116px)] md:h-[calc(100dvh-56px)] bg-dark-950 px-4 text-center">
+        <div className="w-8 h-8 border-2 border-neb-500 border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs text-gray-400">Checking {labName} access...</p>
+      </div>
+    );
+  }
+
   // 1. Unauthenticated users must sign in so their 3 free days or subscription can be tracked
-  if (!checking && !isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <div className="flex flex-col items-center justify-center h-[calc(100dvh-116px)] md:h-[calc(100dvh-56px)] bg-dark-950 px-4 text-center">
         <div className="max-w-md w-full bg-dark-900 border border-dark-700 rounded-2xl p-6 sm:p-8 shadow-2xl">

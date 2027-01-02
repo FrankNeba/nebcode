@@ -32,6 +32,7 @@ import { FileNode } from '@/types';
 import { FileExplorer } from '@/components/editor/FileExplorer';
 import { EditorTabs } from '@/components/editor/EditorTabs';
 import { LabAccessGate } from '@/components/ui/LabAccessGate';
+import { LabChatFloat } from '@/components/ui/LabChatFloat';
 import { useThemeStore } from '@/store/theme.store';
 import { cn, copyToClipboard } from '@/lib/utils';
 import { Spinner } from '@/components/ui/Spinner';
@@ -993,6 +994,7 @@ ${extraScriptTag}
         </div>
       </div>
       </LabAccessGate>
+      <LabChatFloat labType="web" labTitle="Web Dev AI Tutor" />
     </div>
   );
 }

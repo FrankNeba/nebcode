@@ -11,6 +11,7 @@ import { RunBar } from '@/components/editor/RunBar';
 import { OutputConsole } from '@/components/editor/OutputConsole';
 import { CodeEditor } from '@/components/editor/CodeEditor';
 import { Spinner } from '@/components/ui/Spinner';
+import { LabChatFloat } from '@/components/ui/LabChatFloat';
 import toast from 'react-hot-toast';
 
 const DEFAULT_C = `#include <stdio.h>
@@ -220,6 +221,7 @@ function EditorContent() {
           <OutputConsole />
         </div>
       </div>
+      <LabChatFloat labType="editor" labTitle="Code Editor AI Tutor" />
     </div>
   );
 }

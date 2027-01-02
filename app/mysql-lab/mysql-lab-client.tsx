@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { useMySQLLabStore } from '@/store/mysql-lab.store';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { LabChatFloat } from '@/components/ui/LabChatFloat';
 import toast from 'react-hot-toast';
 
 const TIPS = [
@@ -433,6 +434,16 @@ function MySQLLabContent() {
         </div>
       </div>
       <div className="h-20 md:hidden"></div>
+      <LabChatFloat
+        labType="mysql"
+        labTitle="MySQL AI Tutor"
+        getContext={() => {
+          const parts: string[] = [];
+          if (input.trim()) parts.push(`Current SQL input:\n${input.trim()}`);
+          if (history.length > 0) parts.push(`Recent commands:\n${history.slice(0, 5).join('\n')}`);
+          return parts.join('\n\n');
+        }}
+      />
     </div>
   );
 }

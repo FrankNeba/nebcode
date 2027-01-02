@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { LabAccessGate } from '@/components/ui/LabAccessGate';
+import { LabChatFloat } from '@/components/ui/LabChatFloat';
 import {
   SheetData,
   CellData,
@@ -2076,6 +2077,7 @@ export default function ExcelLabClient() {
         </div>
       )}
       </LabAccessGate>
+      <LabChatFloat labType="excel" labTitle="Excel AI Tutor" />
     </div>
   );
 }

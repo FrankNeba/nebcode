@@ -80,6 +80,12 @@ export const paymentService = {
     api.post('/payments/subscription/initiate/', { phone, gateway, plan_type }),
   getSubscriptionStatus: () => api.get('/payments/subscription/status/'),
   checkLabAccess: () => api.post('/payments/lab-access/check/'),
+  labChat: (data: {
+    lab_type: 'mysql' | 'excel' | 'web' | 'access' | 'editor';
+    message: string;
+    context?: string;
+    history?: { role: string; content: string }[];
+  }) => api.post('/payments/lab-chat/', data),
   // Access codes
   generateAccessCode: () => api.post('/payments/access-codes/generate/'),
   listAccessCodes: () => api.get('/payments/access-codes/'),
