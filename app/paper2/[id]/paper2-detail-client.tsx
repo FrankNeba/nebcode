@@ -367,16 +367,16 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
                     key={sq.id}
                     className="rounded-2xl bg-dark-950 border border-dark-800 p-4 sm:p-5 space-y-4"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5 flex-1">
-                        <span className="px-2 py-0.5 rounded-md bg-dark-800 text-neb-300 text-xs font-extrabold shrink-0 mt-0.5">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-0.5 rounded-md bg-dark-800 text-neb-300 text-xs font-extrabold">
                           {sq.label}
                         </span>
-                        <KatexRenderer content={sq.text} className="text-sm text-gray-200" />
+                        <span className="text-xs font-bold text-gray-300 bg-dark-900 border border-dark-700 px-2.5 py-0.5 rounded-lg">
+                          [{sq.marks} {sq.marks === 1 ? 'mark' : 'marks'}]
+                        </span>
                       </div>
-                      <span className="text-xs font-bold text-gray-300 bg-dark-900 border border-dark-700 px-2.5 py-1 rounded-lg shrink-0">
-                        [{sq.marks} {sq.marks === 1 ? 'mark' : 'marks'}]
-                      </span>
+                      <KatexRenderer content={sq.text} className="w-full text-sm text-gray-200 leading-relaxed" />
                     </div>
 
                     {sq.image_url && (
