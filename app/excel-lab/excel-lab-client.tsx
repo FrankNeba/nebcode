@@ -122,6 +122,8 @@ export default function ExcelLabClient() {
   const [activeCell, setActiveCell] = useState<string>('A1');
   const [rangeEnd, setRangeEnd] = useState<string | null>(null);
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('single');
+  const [isFillDragging, setIsFillDragging] = useState<boolean>(false);
+  const [fillDragTarget, setFillDragTarget] = useState<string | null>(null);
 
   // Formula bar state
   const [formulaInput, setFormulaInput] = useState<string>('');
@@ -542,6 +544,81 @@ export default function ExcelLabClient() {
     pushUndoState(nextSheets);
     toast.success(`AutoFilled ${selectedRangeString}`);
   };
+
+  const applyFillDrag = (srcAddr: string, targetAddr: string) => {
+    const srcPos = parseCellRef(srcAddr);
+    const dstPos = parseCellRef(targetAddr);
+    if (!srcPos || !dstPos) return;
+    const srcCell = activeSheet.cells[srcAddr];
+    if (!srcCell || !srcCell.raw) return;
+
+    const dRow = dstPos.row - srcPos.row;
+    const dCol = dstPos.col - srcPos.col;
+    if (dRow <= 0 && dCol <= 0) return;
+
+    // Prioritize vertical fill down when dragging downwards, otherwise horizontal fill right
+    const fillVertical = dRow >= dCol && dRow > 0;
+    const count = fillVertical ? dRow : dCol;
+
+    const nextSheets = sheets.map((s) => {
+      if (s.id !== activeSheet.id) return s;
+      const nextCells = { ...s.cells };
+      for (let step = 1; step <= count; step++) {
+        const destAddr = fillVertical
+          ? toCellAddress(srcPos.col, srcPos.row + step)
+          : toCellAddress(srcPos.col + step, srcPos.row);
+        let newRaw = srcCell.raw;
+        if (newRaw.startsWith('=')) {
+          newRaw = shiftFormulaReferences(newRaw, fillVertical ? 0 : step, fillVertical ? step : 0);
+        }
+        nextCells[destAddr] = {
+          raw: newRaw,
+          style: srcCell.style ? { ...srcCell.style } : undefined,
+        };
+      }
+      return { ...s, cells: nextCells };
+    });
+
+    const endAddr = fillVertical
+      ? toCellAddress(srcPos.col, srcPos.row + count)
+      : toCellAddress(srcPos.col + count, srcPos.row);
+    pushUndoState(nextSheets);
+    setRangeEnd(endAddr);
+    toast.success(`Applied ${srcAddr} to ${srcAddr}:${endAddr}`);
+  };
+
+  useEffect(() => {
+    if (!isFillDragging) return;
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 0) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      const el = document.elementFromPoint(t.clientX, t.clientY);
+      const cellEl = el?.closest('[data-cell-addr]') as HTMLElement | null;
+      const addr = cellEl?.getAttribute('data-cell-addr');
+      if (addr) setFillDragTarget(addr);
+    };
+
+    const handleEnd = () => {
+      if (fillDragTarget && fillDragTarget !== activeCell) {
+        applyFillDrag(activeCell, fillDragTarget);
+      }
+      setIsFillDragging(false);
+      setFillDragTarget(null);
+    };
+
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('mouseup', handleEnd);
+    window.addEventListener('touchend', handleEnd);
+    window.addEventListener('touchcancel', handleEnd);
+    return () => {
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('mouseup', handleEnd);
+      window.removeEventListener('touchend', handleEnd);
+      window.removeEventListener('touchcancel', handleEnd);
+    };
+  });
 
   // Sort rows by active column
   const handleSortByActiveCol = (direction: 'asc' | 'desc') => {
@@ -1521,9 +1598,28 @@ export default function ExcelLabClient() {
                           ? 'right'
                           : st.align || 'left';
 
+                      let isInFillPreview = false;
+                      if (isFillDragging && fillDragTarget && fillDragTarget !== activeCell) {
+                        const sPos = parseCellRef(activeCell);
+                        const dPos = parseCellRef(fillDragTarget);
+                        if (sPos && dPos) {
+                          const dRow = dPos.row - sPos.row;
+                          const dCol = dPos.col - sPos.col;
+                          if (dRow >= dCol && dRow > 0) {
+                            isInFillPreview = cIdx === sPos.col && rIdx > sPos.row && rIdx <= dPos.row;
+                          } else if (dCol > 0) {
+                            isInFillPreview = rIdx === sPos.row && cIdx > sPos.col && cIdx <= dPos.col;
+                          }
+                        }
+                      }
+
                       return (
                         <td
                           key={addr}
+                          data-cell-addr={addr}
+                          onMouseEnter={() => {
+                            if (isFillDragging) setFillDragTarget(addr);
+                          }}
                           onClick={(e) => handleCellTap(addr, e.shiftKey)}
                           onDoubleClick={() => {
                             setActiveCell(addr);
@@ -1540,9 +1636,11 @@ export default function ExcelLabClient() {
                             textDecoration: st.underline ? 'underline' : 'none',
                             textAlign: numericAlign,
                           }}
-                          className={`px-2 py-1 border-b border-r border-dark-800 text-xs font-mono truncate cursor-cell transition-colors ${
+                          className={`relative px-2 py-1 border-b border-r border-dark-800 text-xs font-mono cursor-cell transition-colors ${
                             isPrimaryActive
                               ? 'ring-2 ring-inset ring-emerald-400 bg-emerald-500/10 z-10'
+                              : isInFillPreview
+                              ? 'bg-emerald-500/20 ring-1 ring-inset ring-emerald-400/80'
                               : isInSelection
                               ? 'bg-emerald-500/15 border-emerald-500/30'
                               : 'hover:bg-dark-900/50'
@@ -1557,6 +1655,23 @@ export default function ExcelLabClient() {
                               />
                             )}
                           </div>
+                          {isPrimaryActive && (
+                            <div
+                              onMouseDown={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                setIsFillDragging(true);
+                                setFillDragTarget(addr);
+                              }}
+                              onTouchStart={(e) => {
+                                e.stopPropagation();
+                                setIsFillDragging(true);
+                                setFillDragTarget(addr);
+                              }}
+                              title="Hold and drag down or right to apply formula/value"
+                              className="absolute -bottom-1 -right-1 w-3 h-3 rounded-sm bg-emerald-400 border border-dark-950 cursor-crosshair z-20 touch-none after:content-[''] after:absolute after:-inset-2"
+                            />
+                          )}
                         </td>
                       );
                     })}
