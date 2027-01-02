@@ -230,9 +230,45 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
     );
   }
 
-  const hasMysqlTasks = (paper.tasks || []).some(
-    (t: any) => t.tool_type === 'mysql' || (t.subtasks || []).some((st: any) => st.answer_mode === 'sql')
-  );
+  const getLabForTask = (subject: string, task: any): { label: string; href: string; badge: string } | null => {
+    const tool = String(task?.tool_type || '').toLowerCase();
+    const title = String(task?.title || '').toLowerCase();
+    if (subject === 'ict') {
+      if (tool === 'excel' || title.includes('spreadsheet') || title.includes('excel')) {
+        return { label: 'Open in Excel Lab', href: '/excel-lab', badge: 'Excel Lab' };
+      }
+      if (tool === 'access' || tool === 'mysql' || title.includes('database') || title.includes('access')) {
+        return { label: 'Open in Access Lab', href: '/access-lab', badge: 'Access Lab' };
+      }
+      if (tool === 'web' || title.includes('web') || title.includes('html') || title.includes('css')) {
+        return { label: 'Open in Web Lab', href: '/web-lab', badge: 'Web Lab' };
+      }
+      if (tool === 'c' || title.includes('program') || title.includes('c ')) {
+        return { label: 'Open in C Lab', href: '/editor', badge: 'C Lab' };
+      }
+      return null;
+    }
+    // Computer Science
+    if (tool === 'c' || title.includes('program')) {
+      return { label: 'Open in C Lab', href: '/editor', badge: 'C Lab' };
+    }
+    if (tool === 'mysql' || tool === 'access' || title.includes('database') || title.includes('sql')) {
+      return { label: 'Open in MySQL Lab', href: '/mysql-lab', badge: 'MySQL Lab' };
+    }
+    if (tool === 'excel' || title.includes('spreadsheet')) {
+      return { label: 'Open in Excel Lab', href: '/excel-lab', badge: 'Excel Lab' };
+    }
+    if (tool === 'web' || title.includes('web')) {
+      return { label: 'Open in Web Lab', href: '/web-lab', badge: 'Web Lab' };
+    }
+    return null;
+  };
+
+  const hasMysqlTasks =
+    paper.subject !== 'ict' &&
+    (paper.tasks || []).some(
+      (t: any) => t.tool_type === 'mysql' || (t.subtasks || []).some((st: any) => st.answer_mode === 'sql')
+    );
 
   const allSubIds = (paper.tasks || []).flatMap((t: any) => (t.subtasks || []).map((st: any) => st.id));
   const gradedSubs = allSubIds.map((sid: string) => submissions[sid]).filter(Boolean);
@@ -342,18 +378,32 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
 
       {/* Tasks */}
       <div className="space-y-8">
-        {(paper.tasks || []).map((task: any) => (
+        {(paper.tasks || []).map((task: any) => {
+          const targetLab = getLabForTask(paper.subject, task);
+          return (
           <section key={task.id} className="rounded-3xl bg-dark-900 border border-dark-800 p-5 sm:p-6 space-y-5 shadow-lg">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dark-800 pb-4">
               <div className="space-y-1">
                 <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-extrabold uppercase">
-                  {task.tool_type}
+                  {targetLab?.badge || task.tool_type}
                 </span>
                 <h2 className="text-lg font-bold text-white">{task.title}</h2>
               </div>
-              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-                {task.total_marks} marks
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {targetLab && (
+                  <Link
+                    href={targetLab.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shadow-md"
+                  >
+                    {targetLab.label} ↗
+                  </Link>
+                )}
+                <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+                  {task.total_marks} marks
+                </span>
+              </div>
             </div>
 
             {task.scenario_text && (
@@ -569,7 +619,8 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
               })}
             </div>
           </section>
-        ))}
+          );
+        })}
       </div>
 
       <AuthPromptModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
