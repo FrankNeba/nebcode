@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { MessageSquare, X, Send, Sparkles, Lock, Trash2 } from 'lucide-react';
+import { MessageSquare, X, Send, Sparkles, Lock, Trash2, Coins } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { paymentService } from '@/services';
 
@@ -50,13 +50,15 @@ const STARTER_PROMPTS: Record<LabChatType, string[]> = {
 };
 
 export function LabChatFloat({ labType, labTitle, getContext }: LabChatFloatProps) {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, fetchUser } = useAuthStore();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [requiresSub, setRequiresSub] = useState(false);
+  const [requiresCoins, setRequiresCoins] = useState(false);
+  const [coinsLeft, setCoinsLeft] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const hasActiveSubscription = Boolean(
@@ -101,11 +103,17 @@ export function LabChatFloat({ labType, labTitle, getContext }: LabChatFloatProp
         history: messages.slice(-8),
       });
       const reply = res.data?.reply || 'No response received.';
+      if (typeof res.data?.ai_coins === 'number') {
+        setCoinsLeft(res.data.ai_coins);
+      }
+      fetchUser().catch(() => {});
       setMessages([...nextHistory, { role: 'assistant', content: reply }]);
     } catch (err: any) {
       const status = err?.response?.status;
       if (status === 403 && err?.response?.data?.requires_subscription) {
         setRequiresSub(true);
+      } else if (status === 403 && err?.response?.data?.requires_coins) {
+        setRequiresCoins(true);
       } else {
         setErrorMsg(err?.response?.data?.detail || 'Failed to reach AI assistant.');
       }
@@ -136,8 +144,19 @@ export function LabChatFloat({ labType, labTitle, getContext }: LabChatFloatProp
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-white truncate">{labTitle}</div>
-                <div className="text-[10px] text-gray-400 truncate">
-                  {hasActiveSubscription ? 'Lab-focused tutor' : 'Subscribers only'}
+                <div className="text-[10px] text-gray-400 truncate flex items-center gap-1.5">
+                  {hasActiveSubscription ? (
+                    <>
+                      <span>Lab-focused tutor</span>
+                      {!user?.is_staff && (
+                        <span className="inline-flex items-center gap-0.5 text-amber-400 font-semibold">
+                          · <Coins className="w-2.5 h-2.5" /> {coinsLeft ?? user?.ai_coins ?? 0} coins
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    'Subscribers only'
+                  )}
                 </div>
               </div>
             </div>
@@ -196,6 +215,22 @@ export function LabChatFloat({ labType, labTitle, getContext }: LabChatFloatProp
                 className="inline-block w-full py-2.5 px-4 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shadow-lg"
               >
                 Subscribe Now ↗
+              </Link>
+            </div>
+          ) : requiresCoins || (!user?.is_staff && (coinsLeft ?? user?.ai_coins ?? 0) <= 0 && (user?.ai_tokens_balance ?? 0) <= 0) ? (
+            <div className="p-5 text-center space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto">
+                <Coins className="w-5 h-5 text-amber-400" />
+              </div>
+              <h4 className="text-sm font-bold text-white">Out of AI Coins</h4>
+              <p className="text-xs text-gray-400 leading-relaxed">
+                You have used all your AI coins. Top up <strong className="text-white">+1,000 coins</strong> (1M tokens) for <strong className="text-amber-400">1,000 XAF</strong> in your Dashboard.
+              </p>
+              <Link
+                href="/dashboard"
+                className="inline-block w-full py-2.5 px-4 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-xs font-bold transition shadow-lg"
+              >
+                Buy +1,000 Coins ↗
               </Link>
             </div>
           ) : (

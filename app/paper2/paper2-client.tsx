@@ -273,7 +273,7 @@ export default function Paper2Client() {
             disabled={searching}
             className="px-5 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 text-white text-sm font-semibold transition flex items-center justify-center gap-2 shrink-0 disabled:opacity-60"
           >
-            {searching ? 'Loading...' : hasPass ? 'Search' : `Unlock & Search (${passPrice} XAF)`}
+            {searching ? 'Loading...' : hasPass ? 'Search' : 'Subscribe to Search'}
           </button>
         </form>
 

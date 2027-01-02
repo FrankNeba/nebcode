@@ -3,6 +3,8 @@ export interface User {
   avatar?: string; is_verified: boolean; created_at: string;
   is_subscribed: boolean; subscription_expires_at?: string;
   lab_access_days: string[]; is_staff: boolean; is_superuser: boolean;
+  ai_tokens_balance?: number;
+  ai_coins?: number;
   referral_code?: string;
   referral_balance?: number;
   referred_by?: string | null;

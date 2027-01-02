@@ -99,6 +99,7 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
   const [followupInputs, setFollowupInputs] = useState<Record<string, string>>({});
   const [followupSending, setFollowupSending] = useState<Record<string, boolean>>({});
   const [showPayModal, setShowPayModal] = useState(false);
+  const [payModalMode, setPayModalMode] = useState<'subscription' | 'coins'>('subscription');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [passPrice, setPassPrice] = useState(1000);
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
@@ -184,7 +185,11 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
       setSubmissions((prev) => ({ ...prev, [sq.id]: res.data }));
       toast.success(`Marked: ${res.data.marks_awarded} / ${res.data.max_marks} marks`);
     } catch (err: any) {
-      if (err.response?.status === 403 && err.response?.data?.requires_payment) {
+      if (err.response?.status === 403 && err.response?.data?.requires_coins) {
+        setPayModalMode('coins');
+        setShowPayModal(true);
+      } else if (err.response?.status === 403 && err.response?.data?.requires_payment) {
+        setPayModalMode('subscription');
         setShowPayModal(true);
       } else {
         toast.error(err.response?.data?.detail || 'Failed to grade answer.');
@@ -622,6 +627,7 @@ export default function Paper2DetailClient({ initialPaper = null }: { initialPap
           loadPaper();
         }}
         price={passPrice}
+        mode={payModalMode}
       />
 
       <AuthPromptModal

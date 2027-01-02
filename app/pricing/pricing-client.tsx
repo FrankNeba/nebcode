@@ -266,19 +266,19 @@ export default function PricingPageClient() {
         </div>
       </div>
 
-      {/* Separate Paper 2 Pass Note */}
+      {/* All-Inclusive Subscription & AI Coins Note */}
       <div className="mt-8 rounded-2xl bg-dark-900/70 border border-dark-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm font-bold text-white">Looking for GCE Paper 2 (2020–2025 &amp; Concept Search)?</p>
+          <p className="text-sm font-bold text-white">One Subscription Unlocks Everything</p>
           <p className="text-xs text-gray-400">
-            2026 GCE ICT &amp; Computer Science Paper 2s are free. Unlocking 2020–2025 Paper 2 marking and Topic/Concept Search uses a separate <span className="text-white font-semibold">1,000 XAF / year Paper 2 Pass</span> on the Paper 2 page.
+            Your Monthly (1,000 XAF) or Yearly (5,000 XAF) subscription includes unlimited access to all labs (Excel, Web, Access, MySQL, C/Python), all Paper 1, 2 &amp; 3 past years, the Lab AI Tutor, and <span className="text-amber-400 font-semibold">2,500 AI Coins</span> (2.5M tokens). Extra 1,000 coins can be topped up anytime for 1,000 XAF.
           </p>
         </div>
         <a
           href="/paper2"
           className="px-4 py-2.5 rounded-xl bg-dark-800 hover:bg-dark-700 border border-dark-700 text-xs font-bold text-white text-center shrink-0 transition"
         >
-          Go to Paper 2 →
+          Explore Past Papers →
         </a>
       </div>
     </div>

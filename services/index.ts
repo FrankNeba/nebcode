@@ -86,6 +86,9 @@ export const paymentService = {
     context?: string;
     history?: { role: string; content: string }[];
   }) => api.post('/payments/lab-chat/', data),
+  getCoinBalance: () => api.get('/payments/coins/balance/'),
+  initiateCoinPurchase: (phone_number: string, gateway: string = 'CM_MTNMOMO') =>
+    api.post('/payments/coins/initiate/', { phone_number, gateway }),
   // Access codes
   generateAccessCode: () => api.post('/payments/access-codes/generate/'),
   listAccessCodes: () => api.get('/payments/access-codes/'),

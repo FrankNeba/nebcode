@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, CheckCircle2, TrendingUp, Terminal, Code2, ArrowRight, Star, Zap, ShieldAlert, Play, Lock, Sparkles, GraduationCap, FileCheck2, Globe, Table2, KeyRound } from 'lucide-react';
+import { BookOpen, CheckCircle2, TrendingUp, Terminal, Code2, ArrowRight, Star, Zap, ShieldAlert, Play, Lock, Sparkles, GraduationCap, FileCheck2, Globe, Table2, KeyRound, Coins, X } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { progressService, paymentService, courseService, ambassadorService } from '@/services';
 import { cn } from '@/lib/utils';
 import { Spinner } from '@/components/ui/Spinner';
+import toast from 'react-hot-toast';
 
 interface EnrolledCourse {
   id: string;
@@ -19,14 +20,39 @@ interface EnrolledCourse {
 }
 
 export default function DashboardPage() {
-  const { user } = useAuthStore();
+  const { user, fetchUser } = useAuthStore();
   const [purchases, setPurchases] = useState<any[]>([]);
   const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourse[]>([]);
   const [courseProgressMap, setCourseProgressMap] = useState<Record<string, { completed: number; total: number }>>({});
   const [loading, setLoading] = useState(true);
   const [hasAppliedAmbassador, setHasAppliedAmbassador] = useState<boolean>(false);
+  const [showCoinModal, setShowCoinModal] = useState(false);
+  const [coinPhone, setCoinPhone] = useState('');
+  const [coinGateway, setCoinGateway] = useState<'CM_MTNMOMO' | 'CM_ORANGE'>('CM_MTNMOMO');
+  const [buyingCoins, setBuyingCoins] = useState(false);
 
   const isSubscribed = user?.is_subscribed || user?.is_staff;
+  const aiCoins = user?.ai_coins ?? Math.floor((user?.ai_tokens_balance || 0) / 1000);
+
+  const handleBuyCoins = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!coinPhone.trim()) {
+      toast.error('Enter your Mobile Money phone number.');
+      return;
+    }
+    setBuyingCoins(true);
+    try {
+      const res = await paymentService.initiateCoinPurchase(coinPhone.trim(), coinGateway);
+      toast.success(res.data?.detail || 'Check your phone to approve the 1,000 XAF payment.');
+      setShowCoinModal(false);
+      setCoinPhone('');
+      setTimeout(() => fetchUser().catch(() => {}), 8000);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Failed to initiate coin purchase.');
+    } finally {
+      setBuyingCoins(false);
+    }
+  };
   const currentMonthPrefix = new Date().toISOString().slice(0, 7);
   const labDays: string[] = user?.lab_access_days || [];
   const daysUsedThisMonth = labDays.filter((d: string) => d.startsWith(currentMonthPrefix)).length;
@@ -171,12 +197,14 @@ export default function DashboardPage() {
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
           { icon: BookOpen, label: 'Enrolled', value: enrolledCourses.length, color: 'text-neb-400' },
           { icon: TrendingUp, label: 'In Progress', value: inProgressCourses, color: 'text-amber-400' },
           { icon: CheckCircle2, label: 'Completed', value: completedCourses, color: 'text-emerald-400' },
-          ...(!isSubscribed ? [{ icon: Star, label: 'Lab Days Left', value: daysLeft, color: daysLeft > 0 ? 'text-amber-400' : 'text-red-400' }] : []),
+          ...(isSubscribed
+            ? [{ icon: Coins, label: 'AI Coins', value: aiCoins.toLocaleString(), color: 'text-amber-400' }]
+            : [{ icon: Star, label: 'Lab Days Left', value: daysLeft, color: daysLeft > 0 ? 'text-amber-400' : 'text-red-400' }]),
         ].map(({ icon: Icon, label, value, color }) => (
           <div key={label} className="card p-4 flex flex-col gap-2">
             <Icon className={`h-4 w-4 ${color}`} />
@@ -185,6 +213,99 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
+
+      {/* AI Coins Top-Up Bar for Subscribers */}
+      {isSubscribed && (
+        <div className="mb-8 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/30 via-dark-900 to-dark-950 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <Coins className="w-5 h-5 text-amber-400" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-white">
+                AI Balance: <span className="text-amber-400">{aiCoins.toLocaleString()} coins</span>
+              </p>
+              <p className="text-xs text-gray-400">
+                1 coin = 1,000 AI tokens. Used across Lab AI Tutor, Paper 2 &amp; Paper 3 marking.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCoinModal(true)}
+            className="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-dark-950 text-xs font-bold transition shadow-lg"
+          >
+            + Buy 1,000 Coins (1,000 XAF)
+          </button>
+        </div>
+      )}
+
+      {/* Buy Coins Modal */}
+      {showCoinModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-md rounded-3xl bg-dark-900 border border-dark-700 p-6 shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setShowCoinModal(false)}
+              className="absolute right-4 top-4 text-gray-400 hover:text-white p-1.5 rounded-xl hover:bg-dark-800"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+                <Coins className="w-5 h-5 text-amber-400" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Buy +1,000 AI Coins</h3>
+                <p className="text-xs text-gray-400">1,000,000 AI tokens for 1,000 XAF</p>
+              </div>
+            </div>
+            <form onSubmit={handleBuyCoins} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1.5">Payment Method</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'CM_MTNMOMO' as const, label: 'MTN MoMo' },
+                    { id: 'CM_ORANGE' as const, label: 'Orange Money' },
+                  ].map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => setCoinGateway(g.id)}
+                      className={cn(
+                        'py-2 px-3 rounded-xl text-xs font-bold border transition',
+                        coinGateway === g.id
+                          ? 'bg-neb-600/20 border-neb-500 text-white'
+                          : 'bg-dark-950 border-dark-700 text-gray-400'
+                      )}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1.5">Mobile Money Number</label>
+                <input
+                  type="tel"
+                  value={coinPhone}
+                  onChange={(e) => setCoinPhone(e.target.value)}
+                  placeholder="6XXXXXXXX"
+                  required
+                  className="w-full rounded-xl bg-dark-950 border border-dark-700 px-3.5 py-2.5 text-sm text-white outline-none focus:border-neb-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={buyingCoins}
+                className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-dark-950 text-xs font-bold transition"
+              >
+                {buyingCoins ? 'Initiating Payment...' : 'Pay 1,000 XAF for 1,000 Coins'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Practice Labs & MCQ shortcuts */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">

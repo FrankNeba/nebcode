@@ -91,6 +91,7 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
   const [followupSending, setFollowupSending] = useState<Record<string, boolean>>({});
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showPayModal, setShowPayModal] = useState(false);
+  const [payModalMode, setPayModalMode] = useState<'subscription' | 'coins'>('subscription');
 
   // Interactive MySQL Scratchpad state (persistent per paper)
   const [mysqlCurrentDb, setMysqlCurrentDb] = useState('');
@@ -181,7 +182,11 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
         loadPaper();
       }
     } catch (err: any) {
-      if (err.response?.status === 403 && err.response?.data?.requires_payment) {
+      if (err.response?.status === 403 && err.response?.data?.requires_coins) {
+        setPayModalMode('coins');
+        setShowPayModal(true);
+      } else if (err.response?.status === 403 && err.response?.data?.requires_payment) {
+        setPayModalMode('subscription');
         setShowPayModal(true);
       } else {
         toast.error(err.response?.data?.detail || 'Submission failed.');
@@ -573,6 +578,7 @@ export default function Paper3DetailClient({ initialPaper = null }: { initialPap
         onClose={() => setShowPayModal(false)}
         onUnlocked={() => loadPaper()}
         price={1000}
+        mode={payModalMode}
       />
     </div>
   );
