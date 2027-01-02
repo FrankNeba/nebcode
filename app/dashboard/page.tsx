@@ -94,7 +94,7 @@ export default function DashboardPage() {
         const coursesWithProgress = new Set(completedLessons.map((p: any) => String(p.course_id)));
 
         const enrolled = allCourses.filter(
-          (c) => c.is_free || purchasedCourseIds.has(c.id) || isSubscribed || coursesWithProgress.has(c.id)
+          (c) => purchasedCourseIds.has(c.id) || coursesWithProgress.has(c.id)
         );
         setEnrolledCourses(enrolled);
 

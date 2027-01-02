@@ -135,7 +135,7 @@ export default function CoursesPageClient({ initialCourses = [] }: { initialCour
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
           {filtered.map((course) => {
-            const owned = course.is_free || purchases.includes(course.id);
+            const owned = purchases.includes(course.id);
             return (
               <Link key={course.id} href={`/courses/${course.slug || course.id}`}>
 

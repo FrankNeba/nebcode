@@ -108,7 +108,7 @@ export default function CourseDetailClient({ id, initialCourse }: CourseDetailCl
     }
   };
 
-  const handleStartLearning = () => {
+  const handleStartLearning = async () => {
     const firstLesson = course?.modules?.[0]?.lessons?.[0];
     if (!firstLesson) {
       toast.error('This course does not have any lessons available yet.');
@@ -116,7 +116,7 @@ export default function CourseDetailClient({ id, initialCourse }: CourseDetailCl
     }
 
     if (!user) {
-      toast.error('Please sign in or create a free account to start learning.');
+      toast.error('Please sign in or create a free account to enroll.');
       const targetUrl = `/courses/${courseIdentifier}/lesson/${firstLesson.id}`;
       router.push(`/auth/login?redirect=${encodeURIComponent(targetUrl)}`);
       return;
@@ -125,6 +125,17 @@ export default function CourseDetailClient({ id, initialCourse }: CourseDetailCl
     if (course.locked) {
       router.push('/pricing');
       return;
+    }
+
+    if (!course.enrolled) {
+      try {
+        await courseService.enroll(course.id);
+        setCourse((prev: any) => (prev ? { ...prev, enrolled: true } : prev));
+        toast.success('Enrolled in course!');
+      } catch (err: any) {
+        toast.error(err?.response?.data?.detail || 'Failed to enroll.');
+        return;
+      }
     }
 
     // Find first uncompleted lesson or first lesson
@@ -402,7 +413,15 @@ export default function CourseDetailClient({ id, initialCourse }: CourseDetailCl
                   onClick={handleStartLearning}
                   className="px-6 py-3 rounded-xl bg-gradient-to-r from-neb-600 to-neb-500 hover:from-neb-500 hover:to-neb-400 text-white font-bold text-sm shadow-lg shadow-neb-900/30 flex items-center gap-2 transition active:scale-95"
                 >
-                  {!user ? 'Start Learning (Free)' : completedCount > 0 ? 'Continue Course' : 'Start Course'}
+                  {!user
+                    ? 'Enroll Free'
+                    : course.locked
+                    ? 'Subscribe to Unlock'
+                    : !course.enrolled
+                    ? (course.is_free ? 'Enroll Free' : 'Enroll Now')
+                    : completedCount > 0
+                    ? 'Continue Course'
+                    : 'Start Course'}
                   <ArrowRight className="h-4 w-4" />
                 </button>
 

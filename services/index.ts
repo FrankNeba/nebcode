@@ -55,6 +55,7 @@ export const courseService = {
   createAdminSection: (data: any) => api.post('/courses/admin/sections/', data),
   updateAdminSection: (id: string, data: any) => api.patch(`/courses/admin/sections/${id}/`, data),
   deleteAdminSection: (id: string) => api.delete(`/courses/admin/sections/${id}/`),
+  enroll: (id: string) => api.post(`/courses/${id}/enroll/`),
 };
 
 export const executionService = {
