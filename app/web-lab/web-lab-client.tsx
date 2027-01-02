@@ -994,7 +994,23 @@ ${extraScriptTag}
         </div>
       </div>
       </LabAccessGate>
-      <LabChatFloat labType="web" labTitle="Web Dev AI Tutor" />
+      <LabChatFloat
+        labType="web"
+        labTitle="Web Dev AI Tutor"
+        getContext={() => {
+          const parts: string[] = [];
+          if (allFlatFiles.length > 0) {
+            parts.push(`Project files: ${allFlatFiles.map((f) => f.name).join(', ')}`);
+          }
+          if (activeFile) {
+            parts.push(`Active file: ${activeFile.name}`);
+            if (activeFile.content) {
+              parts.push(`Code:\n\`\`\`${activeFile.language || 'html'}\n${activeFile.content.slice(0, 2200)}\n\`\`\``);
+            }
+          }
+          return parts.join('\n\n');
+        }}
+      />
     </div>
   );
 }

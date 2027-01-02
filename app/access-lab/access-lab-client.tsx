@@ -2667,7 +2667,23 @@ export default function AccessLabClient() {
             </div>
           </div>
         )}
-        <LabChatFloat labType="access" labTitle="Access AI Tutor" />
+        <LabChatFloat
+          labType="access"
+          labTitle="Access AI Tutor"
+          getContext={() => {
+            const parts: string[] = [`Database: ${db.name}`, `Active tab: ${JSON.stringify(activeTab)}`];
+            const tableSummaries = Object.entries(db.tables || {})
+              .slice(0, 10)
+              .map(([tName, tbl]: [string, any]) => {
+                const fields = (tbl.fields || []).map((f: any) => `${f.name}:${f.type}${f.isPrimaryKey ? '(PK)' : ''}`).join(', ');
+                return `- ${tName} (${(tbl.records || []).length} rows): ${fields}`;
+              });
+            if (tableSummaries.length > 0) {
+              parts.push(`Tables:\n${tableSummaries.join('\n').slice(0, 2000)}`);
+            }
+            return parts.join('\n\n');
+          }}
+        />
       </div>
     </LabAccessGate>
   );

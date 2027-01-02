@@ -2192,7 +2192,24 @@ export default function ExcelLabClient() {
         </div>
       )}
       </LabAccessGate>
-      <LabChatFloat labType="excel" labTitle="Excel AI Tutor" />
+      <LabChatFloat
+        labType="excel"
+        labTitle="Excel AI Tutor"
+        getContext={() => {
+          const parts: string[] = [
+            `Active sheet: ${activeSheet.name}`,
+            `Selected cell: ${activeCell}${formulaInput ? ` (formula/value: ${formulaInput})` : ''}`,
+          ];
+          const entries = Object.entries(activeSheet.cells || {})
+            .filter(([, c]) => c && c.raw !== undefined && c.raw !== '')
+            .slice(0, 30)
+            .map(([addr, c]) => `${addr}: ${c.raw}`);
+          if (entries.length > 0) {
+            parts.push(`Non-empty cells:\n${entries.join('\n').slice(0, 2000)}`);
+          }
+          return parts.join('\n\n');
+        }}
+      />
     </div>
   );
 }
