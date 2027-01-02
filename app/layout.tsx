@@ -6,6 +6,7 @@ import { MobileNav } from '@/components/layout/MobileNav';
 import { Footer } from '@/components/layout/Footer';
 import { ThemeProvider } from '@/components/layout/ThemeProvider';
 import { DeviceOtpModal } from '@/components/auth/DeviceOtpModal';
+import { ActivityTracker } from '@/components/ui/ActivityTracker';
 import '@/styles/globals.css';
 
 const inter = Inter({
@@ -171,6 +172,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
           <MobileNav />
           <DeviceOtpModal />
+          <ActivityTracker />
           <Toaster
             position="top-right"
             toastOptions={{

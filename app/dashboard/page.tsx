@@ -307,6 +307,22 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* Performance & Study Timetable Banner */}
+      <div className="mb-6 rounded-2xl border border-cyan-500/25 bg-gradient-to-r from-cyan-950/25 via-dark-900 to-dark-950 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-bold text-white">Your Performance &amp; Weekly Study Timetable</p>
+          <p className="text-xs text-gray-400">
+            View your daily/weekly/monthly study time, per-lab hours, Paper 1/2/3 questions answered, and set email study reminders.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/performance"
+          className="shrink-0 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition shadow-lg flex items-center gap-1.5"
+        >
+          View Performance <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+
       {/* Practice Labs & MCQ shortcuts */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         <Link href="/mcq" className="card card-hover p-5 flex items-center gap-4 group border-neb-800/40 bg-gradient-to-br from-neb-950/30 to-dark-900">

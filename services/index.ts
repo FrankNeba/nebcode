@@ -23,6 +23,16 @@ export const authService = {
   getNotifications: () => api.get('/auth/notifications/'),
   markNotificationRead: (id: string) => api.post(`/auth/notifications/${id}/read/`),
   getUserLearningActivity: (userId: string) => api.get(`/auth/admin/${userId}/learning-activity/`),
+  activityHeartbeat: (data: { area: string; seconds: number; action?: string }) =>
+    api.post('/auth/activity/heartbeat/', data),
+  getPerformance: () => api.get('/auth/performance/'),
+  getAdminPlatformAnalytics: () => api.get('/auth/admin/platform-analytics/'),
+  getTimetable: () => api.get('/auth/timetable/'),
+  createTimetableEntry: (data: { day_of_week: number; study_time: string; title: string; area?: string }) =>
+    api.post('/auth/timetable/', data),
+  updateTimetableEntry: (id: string, data: { is_active?: boolean; title?: string }) =>
+    api.patch(`/auth/timetable/${id}/`, data),
+  deleteTimetableEntry: (id: string) => api.delete(`/auth/timetable/${id}/`),
 };
 
 

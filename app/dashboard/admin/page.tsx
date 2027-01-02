@@ -18,6 +18,7 @@ import {
   Trash2,
   Edit,
   Download,
+  BarChart,
   Search,
   Check,
   X,
@@ -135,7 +136,14 @@ export default function CourseAdminPage() {
   const [activityModalUser, setActivityModalUser] = useState<any>(null);
   const [userActivityData, setUserActivityData] = useState<any>(null);
   const [userActivityLoading, setUserActivityLoading] = useState(false);
-  const [activityTab, setActivityTab] = useState<'courses' | 'c_editor' | 'mysql'>('courses');
+  const [activityTab, setActivityTab] = useState<'courses' | 'c_editor' | 'mysql' | 'performance'>('courses');
+  const [platformAnalytics, setPlatformAnalytics] = useState<any>(null);
+
+  useEffect(() => {
+    if (activeTab === 'users') {
+      authService.getAdminPlatformAnalytics().then((r) => setPlatformAnalytics(r.data)).catch(() => {});
+    }
+  }, [activeTab]);
 
 
   // Course Form State
@@ -967,6 +975,69 @@ export default function CourseAdminPage() {
         {/* USERS TAB */}
         {activeTab === 'users' && (
           <div className="flex flex-col gap-6">
+            {/* Platform Usage Analytics (Day / Week / Month) */}
+            {platformAnalytics && (
+              <div className="bg-dark-900/50 border border-dark-800 rounded-2xl p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h3 className="text-sm font-bold text-white">Platform Usage Overview</h3>
+                    <p className="text-[11px] text-gray-400">Active students, study time, and Paper 1/2/3 activity per day, week, and month.</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {[
+                    { label: 'Active Today', value: platformAnalytics.active_students?.today ?? 0, sub: `${Math.round((platformAnalytics.total_time_seconds?.today || 0) / 60)}m total` },
+                    { label: 'Active This Week', value: platformAnalytics.active_students?.this_week ?? 0, sub: `${Math.round((platformAnalytics.total_time_seconds?.this_week || 0) / 3600)}h total` },
+                    { label: 'Active This Month', value: platformAnalytics.active_students?.this_month ?? 0, sub: `${Math.round((platformAnalytics.total_time_seconds?.this_month || 0) / 3600)}h total` },
+                    { label: 'Paper 1 Attempts', value: platformAnalytics.questions_answered?.paper1_attempts ?? 0, sub: 'Total MCQ runs' },
+                    { label: 'Paper 2 Graded', value: platformAnalytics.questions_answered?.paper2_submissions ?? 0, sub: 'Sub-questions' },
+                    { label: 'Paper 3 Graded', value: platformAnalytics.questions_answered?.paper3_submissions ?? 0, sub: 'Sub-tasks' },
+                  ].map((stat) => (
+                    <div key={stat.label} className="bg-dark-950 border border-dark-800 rounded-xl p-3">
+                      <p className="text-[11px] text-gray-400">{stat.label}</p>
+                      <p className="text-xl font-extrabold text-white mt-0.5">{stat.value}</p>
+                      <p className="text-[10px] text-gray-500">{stat.sub}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
+                  <div className="bg-dark-950 border border-dark-800 rounded-xl p-3">
+                    <p className="font-bold text-gray-300 mb-2">Daily Active Students (Last 7d)</p>
+                    <div className="space-y-1">
+                      {(platformAnalytics.daily_trend || []).slice(-7).reverse().map((d: any) => (
+                        <div key={d.date} className="flex justify-between text-gray-400">
+                          <span className="font-mono">{d.date}</span>
+                          <span className="text-white font-semibold">{d.active_students} students · {Math.round((d.total_seconds || 0) / 60)}m</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="bg-dark-950 border border-dark-800 rounded-xl p-3">
+                    <p className="font-bold text-gray-300 mb-2">Weekly Active Students</p>
+                    <div className="space-y-1">
+                      {(platformAnalytics.weekly_trend || []).slice(-6).reverse().map((w: any) => (
+                        <div key={w.week_start} className="flex justify-between text-gray-400">
+                          <span className="font-mono">{w.week_start}</span>
+                          <span className="text-white font-semibold">{w.active_students} students · {Math.round((w.total_seconds || 0) / 3600)}h</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="bg-dark-950 border border-dark-800 rounded-xl p-3">
+                    <p className="font-bold text-gray-300 mb-2">Monthly Active Students</p>
+                    <div className="space-y-1">
+                      {(platformAnalytics.monthly_trend || []).slice().reverse().map((m: any) => (
+                        <div key={m.month} className="flex justify-between text-gray-400">
+                          <span className="font-mono">{m.month}</span>
+                          <span className="text-white font-semibold">{m.active_students} students · {Math.round((m.total_seconds || 0) / 3600)}h</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div>
                 <h2 className="text-xl font-bold text-white">Platform Users</h2>
@@ -2317,6 +2388,17 @@ export default function CourseAdminPage() {
                   <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
                 )}
               </button>
+
+              <button
+                onClick={() => setActivityTab('performance')}
+                className={cn(
+                  "pb-3 text-xs font-bold flex items-center gap-2 border-b-2 transition whitespace-nowrap shrink-0",
+                  activityTab === 'performance' ? "border-neb-500 text-white" : "border-transparent text-gray-400 hover:text-gray-200"
+                )}
+              >
+                <BarChart className="h-4 w-4 text-emerald-400" />
+                <span>Performance &amp; Time</span>
+              </button>
             </div>
 
             {/* Modal Body */}
@@ -2533,6 +2615,71 @@ export default function CourseAdminPage() {
                             <span className="text-gray-500 block mb-0.5">Container Target</span>
                             <span className="font-mono text-white font-bold">{userActivityData.mysql_lab.container_name || 'nebcode-mysql-shared'}</span>
                           </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 4: PERFORMANCE & TIME */}
+                  {activityTab === 'performance' && userActivityData.performance && (
+                    <div className="space-y-5">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        {[
+                          { label: 'Today', s: userActivityData.performance.summary?.today_seconds || 0 },
+                          { label: 'This Week', s: userActivityData.performance.summary?.week_seconds || 0 },
+                          { label: 'This Month', s: userActivityData.performance.summary?.month_seconds || 0 },
+                          { label: 'All Time', s: userActivityData.performance.summary?.all_time_seconds || 0 },
+                        ].map((item) => (
+                          <div key={item.label} className="bg-dark-900/50 border border-dark-800 p-3.5 rounded-xl">
+                            <span className="text-[11px] text-gray-400">{item.label}</span>
+                            <p className="text-xl font-extrabold text-white mt-1">
+                              {Math.floor(item.s / 3600)}h {Math.floor((item.s % 3600) / 60)}m
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {(['paper1', 'paper2', 'paper3'] as const).map((pk) => {
+                          const q = userActivityData.performance.questions_answered?.[pk] || { today: 0, week: 0, month: 0, total: 0 };
+                          return (
+                            <div key={pk} className="bg-dark-900/50 border border-dark-800 p-3.5 rounded-xl text-xs">
+                              <span className="font-bold text-white uppercase">{pk} Questions</span>
+                              <p className="text-lg font-extrabold text-neb-400 mt-1">{q.total} total</p>
+                              <p className="text-[11px] text-gray-400 mt-1">
+                                Today: {q.today} · Week: {q.week} · Month: {q.month}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="bg-dark-900/40 border border-dark-800 p-4 rounded-xl">
+                        <h4 className="text-xs font-bold text-gray-300 uppercase mb-3">Per-Lab Time</h4>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+                          {Object.entries(userActivityData.performance.by_lab || {}).map(([lab, st]: [string, any]) => (
+                            <div key={lab} className="bg-dark-950 border border-dark-800 rounded-lg p-2.5">
+                              <span className="font-bold text-white uppercase">{lab}</span>
+                              <p className="text-emerald-400 font-bold mt-1">
+                                {Math.floor((st.all_time_seconds || 0) / 60)}m total
+                              </p>
+                              <p className="text-[10px] text-gray-500">
+                                Today: {Math.floor((st.today_seconds || 0) / 60)}m · Mo: {Math.floor((st.month_seconds || 0) / 60)}m
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="bg-dark-900/40 border border-dark-800 p-4 rounded-xl">
+                        <h4 className="text-xs font-bold text-gray-300 uppercase mb-2">Recent Activity</h4>
+                        <div className="space-y-1.5 max-h-48 overflow-y-auto text-xs">
+                          {(userActivityData.performance.recent_activities || []).map((a: any, i: number) => (
+                            <div key={i} className="flex justify-between bg-dark-950 px-3 py-2 rounded-lg border border-dark-800">
+                              <span className="text-gray-200">{a.date} · {a.last_action || a.area_label}</span>
+                              <span className="text-neb-400 font-semibold">{Math.floor((a.seconds_spent || 0) / 60)}m {a.seconds_spent % 60}s</span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     </div>
