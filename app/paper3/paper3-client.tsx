@@ -134,7 +134,7 @@ export default function Paper3Client() {
           {filteredPapers.map((paper) => (
             <Link
               key={paper.id}
-              href={`/paper3/${paper.id}`}
+              href={`/paper3/${paper.slug || paper.id}`}
               className="group rounded-3xl bg-dark-900 border border-dark-800 hover:border-amber-600/60 p-6 transition flex flex-col justify-between gap-4 shadow-lg"
             >
               <div className="space-y-3">

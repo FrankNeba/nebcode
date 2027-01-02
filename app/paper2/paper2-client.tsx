@@ -434,7 +434,7 @@ export default function Paper2Client() {
                       ))}
                     </div>
                     <Link
-                      href={`/paper2/${q.paper?.id}#q-${q.id}`}
+                      href={`/paper2/${q.paper?.slug || q.paper?.id}#q-${q.id}`}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-neb-400 hover:text-neb-300"
                     >
                       Answer Question <ArrowRight className="h-3.5 w-3.5" />
@@ -516,7 +516,7 @@ export default function Paper2Client() {
           {filteredPapers.map((paper) => (
             <Link
               key={paper.id}
-              href={`/paper2/${paper.id}`}
+              href={`/paper2/${paper.slug || paper.id}`}
               className="group rounded-3xl bg-dark-900 border border-dark-800 hover:border-neb-600/60 p-6 transition flex flex-col justify-between gap-4 shadow-lg"
             >
               <div className="space-y-3">

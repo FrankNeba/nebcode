@@ -207,7 +207,7 @@ export default function MCQPapersClient({ initialPapers = [] }: { initialPapers?
                   </div>
 
                   <Link
-                    href={`/mcq/${paper.id}`}
+                    href={`/mcq/${paper.slug || paper.id}`}
                     className="px-4 py-2.5 rounded-xl bg-neb-600 hover:bg-neb-500 active:scale-95 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-lg shadow-neb-950/20 shrink-0"
                   >
                     <span>{hasAttempted ? 'Retake / Review' : 'Start Paper'}</span>

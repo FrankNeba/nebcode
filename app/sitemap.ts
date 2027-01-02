@@ -64,21 +64,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const mcqUrls: MetadataRoute.Sitemap = mcqPapers.map((p: any) => ({
-    url: `${baseUrl}/mcq/${p.id}`,
+    url: `${baseUrl}/mcq/${p.slug || p.id}`,
     lastModified: new Date(),
     changeFrequency: 'monthly',
     priority: 0.85,
   }));
 
   const paper2Urls: MetadataRoute.Sitemap = paper2Papers.map((p: any) => ({
-    url: `${baseUrl}/paper2/${p.id}`,
+    url: `${baseUrl}/paper2/${p.slug || p.id}`,
     lastModified: new Date(),
     changeFrequency: 'monthly',
     priority: 0.85,
   }));
 
   const paper3Urls: MetadataRoute.Sitemap = paper3Papers.map((p: any) => ({
-    url: `${baseUrl}/paper3/${p.id}`,
+    url: `${baseUrl}/paper3/${p.slug || p.id}`,
     lastModified: new Date(),
     changeFrequency: 'monthly',
     priority: 0.85,
