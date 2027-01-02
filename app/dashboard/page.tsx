@@ -226,7 +226,7 @@ export default function DashboardPage() {
                 AI Balance: <span className="text-amber-400">{aiCoins.toLocaleString()} coins</span>
               </p>
               <p className="text-xs text-gray-400">
-                1 coin = 1,000 AI tokens. Used across Lab AI Tutor, Paper 2 &amp; Paper 3 marking.
+                Coins are used across Lab AI Tutor, Paper 2 &amp; Paper 3 marking.
               </p>
             </div>
           </div>
